@@ -15,10 +15,11 @@
 
 1. A pull request runs every check: code style, types, Python tests, page tests and the database tests against a real SQL Server.
 2. After a merge into `main`, the same checks run again.
-3. If they pass, the pipeline publishes the page, builds the API image, checks that it works and updates the app on Azure.
+3. If they pass, the pipeline builds the API image, checks that it works and updates the app on Azure.
 4. The pipeline then waits until `/health` reports the new version, because the old one can still answer while the new one starts.
+5. The page is published last, because a new page may need something that only the new API answers.
 
-If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running.
+If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running and the page isn't published.
 
 ## No stored passwords
 

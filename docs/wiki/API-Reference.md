@@ -12,7 +12,7 @@ The online API stops when nobody uses it, so the first request can take longer.
 
 | Method | Endpoint | What it does |
 | --- | --- | --- |
-| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID and Plant Snapshot |
+| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID, Plant Snapshot and Results Report |
 | `GET` | `/api/v1/analyses/{id}/metadata` | The source file's name and when it was analyzed |
 | `GET` | `/api/v1/analyses/{id}/metrics/summary` | The whole Results Report |
 | `GET` | `/api/v1/analyses/{id}/audit` | Valid and invalid records, and errors by type |
@@ -40,16 +40,17 @@ Send the file in a form field named `file`:
 curl -F "file=@production.csv" https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/api/v1/analyses
 ```
 
-The answer has the status 201 and the new ID, together with the Plant Snapshot:
+The answer has the status 201 and the new ID, together with the Plant Snapshot and the Results Report. Both are left empty in this example:
 
 ```json
 {
   "analysis_id": "3f1c0a9be27d4856a1d29c40e85b7f63",
-  "snapshot": {}
+  "snapshot": {},
+  "report": {}
 }
 ```
 
-Then use the ID to read the figures:
+The report already has the figures, so a second request isn't needed. To read them again later, use the ID:
 
 ```sh
 curl https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/api/v1/analyses/3f1c0a9be27d4856a1d29c40e85b7f63/metrics/summary

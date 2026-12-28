@@ -40,7 +40,7 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
 | Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
-| Pipeline | [`.github/workflows/`](.github/workflows/) | Runs every check on each pull request. From `main`, it publishes the page and updates the API. |
+| Pipeline | [`.github/workflows/`](.github/workflows/) | Runs every check on each pull request. From `main`, it updates the API and then publishes the page. |
 
 The main design choices, each with its decision record:
 
@@ -170,7 +170,7 @@ To analyze your own file, upload it in a form field named `file`:
 curl -F "file=@path/to/production.csv" http://127.0.0.1:8000/api/v1/analyses
 ```
 
-The answer has the new `analysis_id` and the Plant Snapshot. Use that ID in place of `sample` to read the figures. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
+The answer has the new `analysis_id`, the Plant Snapshot and the Results Report. To read the figures again later, use that ID in place of `sample`. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
 
 An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, has more than 20,000 errors, or has more than 10,000 different pairs of Machine and Product. The `MAX_FIELD_ERRORS` and `MAX_PAIRS` settings change the last two limits. The command has no such limits.
 
@@ -178,7 +178,7 @@ These are all the endpoints. Those with `{id}` work with the ID of an upload or 
 
 | Method | Endpoint | What it does |
 | --- | --- | --- |
-| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID and Plant Snapshot |
+| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID, Plant Snapshot and Results Report |
 | `GET` | `/api/v1/analyses/{id}/metadata` | The source file's name and when it was analyzed |
 | `GET` | `/api/v1/analyses/{id}/metrics/summary` | The whole Results Report |
 | `GET` | `/api/v1/analyses/{id}/audit` | Valid and invalid records, and errors by type |
@@ -248,7 +248,7 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 332 Python tests and 34 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 332 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
@@ -256,7 +256,7 @@ There are 332 Python tests and 34 page tests, and all of them pass. A test that 
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
 | API | 121 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
-| Page | 34 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
+| Page | 33 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
 
 The expected sample figures were calculated separately from the project's code. Another test checks that the saved files in `output/` are up to date.
 
@@ -269,7 +269,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-Of the API tests, 29 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+Of the API tests, 27 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
 
 ```sh
 docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest
