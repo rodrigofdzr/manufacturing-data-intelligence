@@ -69,7 +69,7 @@ class IngestionAudit:
 
 @dataclass
 class ProductOutput:
-    """What one machine made of one product."""
+    """What was made of one product, by one machine or by all of them."""
 
     good_parts: int = 0
     defective_parts: int = 0

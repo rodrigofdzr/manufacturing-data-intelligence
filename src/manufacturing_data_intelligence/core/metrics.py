@@ -79,51 +79,14 @@ def production_count_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
     }
 
 
-def total_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
+def output_by_product(snapshot: PlantSnapshot) -> dict[str, ProductOutput]:
+    """Add up what every Machine made of each Product."""
     return {
-        machine_id: machine.total_parts for machine_id, machine in sorted(snapshot.machines.items())
-    }
-
-
-def defective_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        machine_id: machine.defective_parts
-        for machine_id, machine in sorted(snapshot.machines.items())
-    }
-
-
-def total_defects_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        machine_id: machine.total_defects
-        for machine_id, machine in sorted(snapshot.machines.items())
-    }
-
-
-def production_count_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    """Count Good Parts only. Products that had none are listed with zero."""
-    return {
-        product_id: sum([output.good_parts for output in outputs.values()])
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
-
-
-def total_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum([output.total_parts for output in outputs.values()])
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
-
-
-def defective_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum([output.defective_parts for output in outputs.values()])
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
-
-
-def total_defects_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum([output.total_defects for output in outputs.values()])
+        product_id: ProductOutput(
+            good_parts=sum([output.good_parts for output in outputs.values()]),
+            defective_parts=sum([output.defective_parts for output in outputs.values()]),
+            total_defects=sum([output.total_defects for output in outputs.values()]),
+        )
         for product_id, outputs in _outputs_by_product(snapshot).items()
     }
 

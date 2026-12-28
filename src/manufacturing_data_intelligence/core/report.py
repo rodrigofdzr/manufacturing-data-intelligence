@@ -40,37 +40,31 @@ def data_quality_section(snapshot: PlantSnapshot) -> dict[str, Any]:
 
 
 def machines_section(snapshot: PlantSnapshot) -> dict[str, Any]:
-    total_parts = metrics.total_parts_by_machine(snapshot)
-    good_parts = metrics.production_count_by_machine(snapshot)
-    defective_parts = metrics.defective_parts_by_machine(snapshot)
-    total_defects = metrics.total_defects_by_machine(snapshot)
+    shares = metrics.machine_to_product_distribution(snapshot)
     return {
         machine_id: {
-            "total_parts": total_parts[machine_id],
-            "good_parts": good_parts[machine_id],
-            "defective_parts": defective_parts[machine_id],
-            "total_defects": total_defects[machine_id],
+            "total_parts": machine.total_parts,
+            "good_parts": machine.good_parts,
+            "defective_parts": machine.defective_parts,
+            "total_defects": machine.total_defects,
             "average_cycle_time": _round_average(metrics.average_cycle_time(snapshot, machine_id)),
-            "products": _shares(shares),
+            "products": _shares(shares[machine_id]),
         }
-        for machine_id, shares in metrics.machine_to_product_distribution(snapshot).items()
+        for machine_id, machine in sorted(snapshot.machines.items())
     }
 
 
 def products_section(snapshot: PlantSnapshot) -> dict[str, Any]:
-    total_parts = metrics.total_parts_by_product(snapshot)
-    good_parts = metrics.production_count_by_product(snapshot)
-    defective_parts = metrics.defective_parts_by_product(snapshot)
-    total_defects = metrics.total_defects_by_product(snapshot)
+    shares = metrics.product_to_machine_distribution(snapshot)
     return {
         product_id: {
-            "total_parts": total_parts[product_id],
-            "good_parts": good_parts[product_id],
-            "defective_parts": defective_parts[product_id],
-            "total_defects": total_defects[product_id],
-            "machines": _shares(shares),
+            "total_parts": output.total_parts,
+            "good_parts": output.good_parts,
+            "defective_parts": output.defective_parts,
+            "total_defects": output.total_defects,
+            "machines": _shares(shares[product_id]),
         }
-        for product_id, shares in metrics.product_to_machine_distribution(snapshot).items()
+        for product_id, output in metrics.output_by_product(snapshot).items()
     }
 
 

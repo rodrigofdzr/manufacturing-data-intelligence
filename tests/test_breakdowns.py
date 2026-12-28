@@ -2,12 +2,14 @@
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.metrics import ProductionShare
+from manufacturing_data_intelligence.core.report import machines_section, products_section
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 # Machines and products are deliberately out of order. MC-003 and PRD-003 have no Good Parts.
@@ -34,48 +36,26 @@ def snapshot(tmp_path: Path) -> PlantSnapshot:
         return analyze_file(file, source.name, datetime(2026, 1, 1, 12, 0, tzinfo=UTC))
 
 
+def parts_and_defects(section: dict[str, Any]) -> list[tuple[Any, ...]]:
+    """A list, not a dict, so that comparing it also checks the order."""
+    names = ("total_parts", "good_parts", "defective_parts", "total_defects")
+    return [(key, *(figures[name] for name in names)) for key, figures in section.items()]
+
+
 def test_parts_and_defects_by_machine(snapshot: PlantSnapshot) -> None:
-    # Comparing lists also checks that the machines are sorted.
-    assert list(metrics.total_parts_by_machine(snapshot).items()) == [
-        ("MC-001", 5),
-        ("MC-002", 2),
-        ("MC-003", 1),
-        ("MC-004", 0),
-    ]
-    assert list(metrics.defective_parts_by_machine(snapshot).items()) == [
-        ("MC-001", 1),
-        ("MC-002", 1),
-        ("MC-003", 1),
-        ("MC-004", 0),
-    ]
-    assert list(metrics.total_defects_by_machine(snapshot).items()) == [
-        ("MC-001", 2),
-        ("MC-002", 2),
-        ("MC-003", 0),
-        ("MC-004", 0),
+    assert parts_and_defects(machines_section(snapshot)) == [
+        ("MC-001", 5, 4, 1, 2),
+        ("MC-002", 2, 1, 1, 2),
+        ("MC-003", 1, 0, 1, 0),
+        ("MC-004", 0, 0, 0, 0),
     ]
 
 
 def test_parts_and_defects_by_product(snapshot: PlantSnapshot) -> None:
-    assert list(metrics.total_parts_by_product(snapshot).items()) == [
-        ("PRD-001", 5),
-        ("PRD-002", 2),
-        ("PRD-003", 1),
-    ]
-    assert list(metrics.production_count_by_product(snapshot).items()) == [
-        ("PRD-001", 3),
-        ("PRD-002", 2),
-        ("PRD-003", 0),
-    ]
-    assert list(metrics.defective_parts_by_product(snapshot).items()) == [
-        ("PRD-001", 2),
-        ("PRD-002", 0),
-        ("PRD-003", 1),
-    ]
-    assert list(metrics.total_defects_by_product(snapshot).items()) == [
-        ("PRD-001", 4),
-        ("PRD-002", 0),
-        ("PRD-003", 0),
+    assert parts_and_defects(products_section(snapshot)) == [
+        ("PRD-001", 5, 3, 2, 4),
+        ("PRD-002", 2, 2, 0, 0),
+        ("PRD-003", 1, 0, 1, 0),
     ]
 
 
