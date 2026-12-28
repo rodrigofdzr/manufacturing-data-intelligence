@@ -4,8 +4,12 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from manufacturing_data_intelligence.core.ingestion import analyze_csv
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.json_files import write_json
+from manufacturing_data_intelligence.core.report import build_results_report
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
@@ -79,3 +83,51 @@ def test_saved_snapshot_loads_without_losing_anything(tmp_path: Path) -> None:
     loaded = PlantSnapshot.from_dict(json.loads(json.dumps(snapshot.to_dict())))
 
     assert loaded == snapshot
+
+
+def test_report_shows_the_five_metrics_and_the_parts_rounded(tmp_path: Path) -> None:
+    report = build_results_report(analyze_rows(tmp_path))
+
+    assert json.dumps(report) == json.dumps(
+        {
+            "metadata": EXPECTED_SNAPSHOT["metadata"],
+            "metrics": {
+                "total_records": 4,
+                "average_cycle_time": 20.04,  # 60.125 / 3 = 20.041666...
+                "total_defects": 3,
+                "production_count_by_machine": {"MC-001": 1, "MC-002": 1},
+                "error_rate_percentage": 0.0,
+            },
+            "parts": {"total_parts": 3, "good_parts": 2, "defective_parts": 1},
+        }
+    )
+
+
+def test_report_leaves_average_cycle_time_empty_without_cycles() -> None:
+    report = build_results_report(PlantSnapshot(BatchMetadata("empty.csv", GENERATED_AT)))
+
+    assert report["metrics"]["average_cycle_time"] is None
+
+
+def test_failed_write_keeps_the_previous_file(tmp_path: Path) -> None:
+    target = tmp_path / "results.json"
+    write_json(target, {"figure": 1})
+
+    with pytest.raises(TypeError):
+        write_json(target, {"figure": 2, "unsupported": object()})
+
+    assert json.loads(target.read_text(encoding="utf-8")) == {"figure": 1}
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_reader_with_the_old_file_open_never_sees_the_new_one_half_written(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "results.json"
+    write_json(target, {"figure": 1})
+
+    with target.open(encoding="utf-8") as reader:
+        write_json(target, {"figure": 2})
+        assert json.load(reader) == {"figure": 1}
+
+    assert json.loads(target.read_text(encoding="utf-8")) == {"figure": 2}
