@@ -25,7 +25,7 @@ jobs:
           - name: Types
             command: mypy
           - name: Tests
-            command: pytest
+            command: pytest -m "not sql"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +35,37 @@ jobs:
           version: "0.13.10"
       # --locked fails if uv.lock is out of date instead of quietly updating it.
       - run: uv run --locked ${{ matrix.command }}
+
+  # The tests marked `sql`. In CI they fail instead of being skipped when there is no server.
+  sql-tests:
+    name: SQL tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901 # 2025 CU11
+        env:
+          ACCEPT_EULA: "Y"
+          # Not a secret: this server only exists while the job runs.
+          MSSQL_SA_PASSWORD: Only-For-Tests-1
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Only-For-Tests-1 -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      # The database driver needs these.
+      - run: sudo apt-get update && sudo apt-get install -y libltdl7 libkrb5-3 libgssapi-krb5-2
+      - run: uv run --locked pytest -m sql
+        env:
+          TEST_SQL_SERVER: Server=127.0.0.1,1433;UID=sa;PWD=Only-For-Tests-1;Encrypt=yes;TrustServerCertificate=yes
 
   page-tests:
     name: Page tests
@@ -53,7 +84,7 @@ jobs:
     name: Publish the page
     # Only main is published, and only after every check passes.
     if: github.event_name == 'push'
-    needs: [check, page-tests]
+    needs: [check, sql-tests, page-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
