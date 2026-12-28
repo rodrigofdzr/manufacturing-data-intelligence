@@ -1,9 +1,22 @@
 """Production figures, each calculated from a Plant Snapshot by one small function."""
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, ProductOutput
+
+
+@dataclass(frozen=True)
+class ProductionShare:
+    """What one Machine made of one Product, and how much of the whole that is.
+
+    The whole is the Good Parts of the Machine, or of the Product, that lists the pair.
+    """
+
+    good_parts: int
+    defective_parts: int
+    share_percentage: float
 
 
 def total_records(snapshot: PlantSnapshot) -> int:
@@ -107,6 +120,24 @@ def total_defects_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
     }
 
 
+def machine_to_product_distribution(
+    snapshot: PlantSnapshot,
+) -> dict[str, dict[str, ProductionShare]]:
+    return {
+        machine_id: _production_shares(outputs)
+        for machine_id, outputs in _outputs_by_machine(snapshot).items()
+    }
+
+
+def product_to_machine_distribution(
+    snapshot: PlantSnapshot,
+) -> dict[str, dict[str, ProductionShare]]:
+    return {
+        product_id: _production_shares(outputs)
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
+
+
 def total_parts(snapshot: PlantSnapshot) -> int:
     return sum(output.total_parts for output in _outputs(snapshot))
 
@@ -122,6 +153,21 @@ def defective_parts(snapshot: PlantSnapshot) -> int:
 def _outputs(snapshot: PlantSnapshot) -> Iterator[ProductOutput]:
     for machine in snapshot.machines.values():
         yield from machine.outputs_by_product.values()
+
+
+def _production_shares(outputs: dict[str, ProductOutput]) -> dict[str, ProductionShare]:
+    """Without any Good Parts to share out, every share is zero, like the Error Rate."""
+    all_good_parts = sum(output.good_parts for output in outputs.values())
+    return {
+        output_id: ProductionShare(
+            good_parts=output.good_parts,
+            defective_parts=output.defective_parts,
+            share_percentage=(
+                output.good_parts / all_good_parts * 100 if all_good_parts > 0 else 0.0
+            ),
+        )
+        for output_id, output in outputs.items()
+    }
 
 
 def _outputs_by_machine(snapshot: PlantSnapshot) -> dict[str, dict[str, ProductOutput]]:
