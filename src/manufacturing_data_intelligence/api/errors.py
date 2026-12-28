@@ -9,6 +9,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from manufacturing_data_intelligence.api.schemas import ErrorResponse
+from manufacturing_data_intelligence.core.file_errors import (
+    UnsupportedFileTypeError,
+    UnusableFileError,
+)
+
+MISSING_FILE = "Send a CSV or JSON file, with its name, in a form field named 'file'."
+FILE_TOO_LARGE = "The file is larger than 10 MB."
 
 
 class ApiError(Exception):
@@ -24,28 +31,43 @@ class ApiError(Exception):
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
-        return _error_response(error.status, error.code, error.message)
+        return error_response(error.status, error.code, error.message)
+
+    @app.exception_handler(UnsupportedFileTypeError)
+    def handle_unsupported_type(request: Request, error: UnsupportedFileTypeError) -> JSONResponse:
+        return error_response(415, "unsupported_file_type", str(error))
+
+    @app.exception_handler(UnusableFileError)
+    def handle_unusable_file(request: Request, error: UnusableFileError) -> JSONResponse:
+        return error_response(422, "unusable_file", str(error))
 
     @app.exception_handler(HTTPException)
     def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:
         """Raised by the framework itself, for example for an unknown address."""
         code = HTTPStatus(error.status_code).name.lower()
-        return _error_response(error.status_code, code, error.detail, error.headers)
+        # Only uploads have a size limit, so the message can say what is too large.
+        message = FILE_TOO_LARGE if error.status_code == 413 else error.detail
+        return error_response(error.status_code, code, message, error.headers)
 
     @app.exception_handler(RequestValidationError)
     def handle_invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+        problems = error.errors()
+        # An uploaded file is the only body the API reads. The framework's own message about it
+        # would name Python classes.
+        if any(problem["loc"][0] == "body" for problem in problems):
+            return error_response(422, "invalid_request", MISSING_FILE)
         # The last part of a location is the name of the parameter.
-        problems = [f"{problem['loc'][-1]}: {problem['msg']}" for problem in error.errors()]
-        return _error_response(422, "invalid_request", "; ".join(problems))
+        messages = [f"{problem['loc'][-1]}: {problem['msg']}" for problem in problems]
+        return error_response(422, "invalid_request", "; ".join(messages))
 
     @app.exception_handler(Exception)
     def handle_unexpected_error(request: Request, error: Exception) -> JSONResponse:
         """Keep the details out of the response. The server still logs them."""
         message = "Something went wrong. Try again later."
-        return _error_response(500, "internal_server_error", message)
+        return error_response(500, "internal_server_error", message)
 
 
-def _error_response(
+def error_response(
     status: int, code: str, message: str, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:
     content = ErrorResponse(code=code, message=message).model_dump()

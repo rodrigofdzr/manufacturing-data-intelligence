@@ -102,6 +102,34 @@ class InvalidRow(CoreModel):
     errors: list[FieldError]
 
 
+class SavedOutput(CoreModel):
+    total_parts: int
+    good_parts: int
+    defective_parts: int
+    total_defects: int
+
+
+class SavedMachine(CoreModel):
+    """The exact counts. Averages and shares are only in the Results Report."""
+
+    total_records: int
+    cycle_time_sum: float
+    cycle_time_count: int
+    outputs_by_product: dict[str, SavedOutput]
+
+
+class PlantSnapshot(CoreModel):
+    metadata: Metadata
+    ingestion_audit: DataQuality
+    machines: dict[str, SavedMachine]
+    invalid_rows: list[InvalidRow]
+
+
+class CreatedAnalysis(BaseModel):
+    analysis_id: str
+    snapshot: PlantSnapshot
+
+
 class InvalidRowsPage(BaseModel):
     """Some of the Invalid Rows. `total_rows` counts all that match the filter."""
 

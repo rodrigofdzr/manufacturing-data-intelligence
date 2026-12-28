@@ -1,0 +1,267 @@
+"""Uploading a file and looking up its figures, over HTTP."""
+
+import asyncio
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx2 import ASGITransport, AsyncClient, Response
+
+from manufacturing_data_intelligence.api.app import create_app
+from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
+from manufacturing_data_intelligence.api.settings import Settings
+
+SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
+ANALYSES = "/api/v1/analyses"
+
+HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
+SMALL_FILE = f"""{HEADER}
+2026-01-01 08:00:00,Press 1,PRD-001,10.0,Completed,0,40
+2026-01-01 08:01:00,Press 1,PRD-001,20.5,Rejected,2,40
+2026-01-01 08:02:00,Press 1,PRD-001,,Completed,0,40
+""".encode()
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(create_app(Settings(allowed_origins=[])))
+
+
+def test_upload_returns_an_id_and_the_plant_snapshot(client: TestClient) -> None:
+    response = client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)})
+
+    assert response.status_code == 201
+    created = response.json()
+    assert created.keys() == {"analysis_id", "snapshot"}
+    snapshot = created["snapshot"]
+    assert snapshot["metadata"]["source_file"] == "production.csv"
+    assert snapshot["ingestion_audit"]["valid_records"] == 2
+    assert snapshot["machines"]["Press 1"]["cycle_time_sum"] == 30.5
+    assert [row["row_number"] for row in snapshot["invalid_rows"]] == [3]
+
+
+def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> None:
+    created = client.post(ANALYSES, files={"file": ("sample_data.csv", SAMPLE_FILE.read_bytes())})
+    analysis = f"{ANALYSES}/{created.json()['analysis_id']}"
+
+    metadata = client.get(f"{analysis}/metadata").json()
+    assert metadata == created.json()["snapshot"]["metadata"]
+    # The same file as the built-in sample, so everything but the time must match it.
+    for address in (
+        "audit",
+        "audit/invalid-rows",
+        "machines",
+        "machines/MC-008",
+        "products",
+        "products/PRD-001",
+    ):
+        uploaded = client.get(f"{analysis}/{address}")
+        assert uploaded.status_code == 200
+        assert uploaded.json() == client.get(f"{ANALYSES}/sample/{address}").json()
+    # The address in the header must work too, not only look right.
+    summary = client.get(created.headers["location"]).json()
+    assert summary["metadata"] == metadata
+    assert summary["metrics"]["total_records"] == 2500
+    assert summary["metrics"]["average_cycle_time"] == 60.67
+
+
+def test_documented_upload_example_is_what_the_api_really_answers(client: TestClient) -> None:
+    upload = client.get("/openapi.json").json()["paths"][ANALYSES]["post"]
+    documented = upload["responses"]["201"]["content"]["application/json"]["example"]
+
+    created = client.post(ANALYSES, files={"file": ("sample_data.csv", SAMPLE_FILE.read_bytes())})
+
+    answer = created.json()
+    # The endpoint builds its own response, so FastAPI doesn't check it against the documentation.
+    CreatedAnalysis.model_validate(answer)
+    # Only the ID and the time can differ between two uploads of the same file.
+    assert len(answer["analysis_id"]) == len(documented["analysis_id"])
+    documented["analysis_id"] = answer["analysis_id"]
+    documented["snapshot"]["metadata"]["generated_at"] = answer["snapshot"]["metadata"][
+        "generated_at"
+    ]
+    # FastAPI leaves null values out of the documentation. The Duplicate Record has the only one.
+    [duplicate] = documented["snapshot"]["invalid_rows"][-1]["errors"]
+    assert "field" not in duplicate
+    duplicate["field"] = None
+    assert answer == documented
+
+
+def test_upload_documents_its_errors_in_the_shared_format(client: TestClient) -> None:
+    responses = client.get("/openapi.json").json()["paths"][ANALYSES]["post"]["responses"]
+
+    assert responses.keys() == {"201", "413", "415", "422"}
+    for status in ("413", "415", "422"):
+        content = responses[status]["content"]["application/json"]
+        assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
+        assert content["example"].keys() == {"code", "message"}
+
+
+@pytest.mark.parametrize(
+    ("file_name", "content", "status", "code", "message"),
+    [
+        (
+            "production.xlsx",
+            SMALL_FILE,
+            415,
+            "unsupported_file_type",
+            "Unsupported file type. Use a .csv or .json file.",
+        ),
+        ("production.csv", b"", 422, "unusable_file", "The file is empty."),
+        (
+            "production.json",
+            b"{}",
+            422,
+            "unusable_file",
+            "The file must be a JSON array of record objects.",
+        ),
+    ],
+)
+def test_file_that_cannot_be_analyzed_is_explained(
+    client: TestClient, file_name: str, content: bytes, status: int, code: str, message: str
+) -> None:
+    response = client.post(ANALYSES, files={"file": (file_name, content)})
+
+    assert response.status_code == status
+    assert response.json() == {"code": code, "message": message}
+
+
+# Written by hand, because the test client won't send a file without a name.
+NAMELESS_FILE = (
+    b'--limit\r\nContent-Disposition: form-data; name="file"; filename=""\r\n'
+    b"Content-Type: application/octet-stream\r\n\r\n\r\n--limit--\r\n"
+)
+NAMELESS_FILE_WITH_CONTENT = NAMELESS_FILE.replace(b"\r\n\r\n", b"\r\n\r\nsome text", 1)
+TEXT_FIELD = NAMELESS_FILE_WITH_CONTENT.replace(b'; filename=""', b"")
+OTHER_FIELD = NAMELESS_FILE.replace(b'name="file"', b'name="upload"')
+
+
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        # What a browser sends when nobody chose a file.
+        (NAMELESS_FILE, "multipart/form-data; boundary=limit"),
+        (NAMELESS_FILE_WITH_CONTENT, "multipart/form-data; boundary=limit"),
+        (TEXT_FIELD, "multipart/form-data; boundary=limit"),
+        (OTHER_FIELD, "multipart/form-data; boundary=limit"),
+        (SMALL_FILE, "text/csv"),
+        (b"", "application/octet-stream"),
+    ],
+)
+def test_upload_without_a_file_says_what_to_send(
+    client: TestClient, body: bytes, content_type: str
+) -> None:
+    response = client.post(ANALYSES, content=body, headers={"Content-Type": content_type})
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "invalid_request",
+        "message": "Send a CSV or JSON file, with its name, in a form field named 'file'.",
+    }
+
+
+def test_broken_form_uses_the_shared_error_format(client: TestClient) -> None:
+    response = client.post(
+        ANALYSES, content=SMALL_FILE, headers={"Content-Type": "multipart/form-data"}
+    )
+
+    assert response.status_code == 400
+    assert response.json().keys() == {"code", "message"}
+    assert response.json()["code"] == "bad_request"
+
+
+@pytest.mark.parametrize(
+    ("sent_name", "kept_name"),
+    [
+        ("../../etc/production.csv", "production.csv"),
+        ("/production.csv", "production.csv"),
+        ("C:\\Users\\Ana\\production.csv", "production.csv"),
+        (" producción 1.csv ", "producción 1.csv"),
+        # The invisible character makes some programs show this name as `productionvsc.csv`.
+        ("production\u202ecsv.csv", "productioncsv.csv"),
+        # The end is kept, because it says what type of file it is.
+        ("x" * 300 + ".csv", "x" * 251 + ".csv"),
+    ],
+)
+def test_file_name_is_only_a_label(client: TestClient, sent_name: str, kept_name: str) -> None:
+    response = client.post(ANALYSES, files={"file": (sent_name, SMALL_FILE)})
+
+    assert response.status_code == 201
+    created = response.json()
+    assert created["snapshot"]["metadata"]["source_file"] == kept_name
+    saved = client.get(f"{ANALYSES}/{created['analysis_id']}/metadata").json()
+    assert saved["source_file"] == kept_name
+
+
+def test_folder_without_a_file_name_counts_as_no_file(client: TestClient) -> None:
+    response = client.post(ANALYSES, files={"file": ("folder.csv/", SMALL_FILE)})
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_request"
+
+
+# The limit written out here, so that changing it in the code by accident fails a test.
+TEN_MEGABYTES = 10 * 1024 * 1024
+TOO_LARGE = {"code": "content_too_large", "message": "The file is larger than 10 MB."}
+
+
+def json_file_of(size: int) -> bytes:
+    return b"[]".ljust(size)
+
+
+def test_file_of_exactly_ten_megabytes_is_accepted(client: TestClient) -> None:
+    response = client.post(ANALYSES, files={"file": ("a.json", json_file_of(TEN_MEGABYTES))})
+
+    assert response.status_code == 201
+
+
+def test_file_one_byte_over_the_limit_is_refused(client: TestClient) -> None:
+    response = client.post(ANALYSES, files={"file": ("a.json", json_file_of(TEN_MEGABYTES + 1))})
+
+    assert response.status_code == 413
+    assert response.json() == TOO_LARGE
+
+
+@pytest.mark.parametrize(
+    ("headers", "most_megabytes_read"),
+    [
+        # The size is known from the start, so nothing has to be read.
+        ({"Content-Length": str(50 * 1024 * 1024)}, 0),
+        # Sent in pieces without a size. The API stops soon after the limit.
+        ({}, 11),
+    ],
+)
+def test_large_upload_is_refused_without_reading_all_of_it(
+    headers: dict[str, str], most_megabytes_read: int
+) -> None:
+    app = create_app(Settings(allowed_origins=["https://page.example"]))
+    megabytes_read = 0
+
+    async def body() -> AsyncIterator[bytes]:
+        nonlocal megabytes_read
+        yield b'--limit\r\nContent-Disposition: form-data; name="file"; filename="a.csv"\r\n\r\n'
+        for _ in range(50):
+            megabytes_read += 1
+            yield b"x" * 1024 * 1024
+
+    async def upload() -> Response:
+        # `TestClient` collects the whole body before sending it. This client sends it in pieces.
+        async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+            return await client.post(
+                ANALYSES,
+                content=body(),
+                headers={
+                    "Content-Type": "multipart/form-data; boundary=limit",
+                    "Origin": "https://page.example",
+                    **headers,
+                },
+            )
+
+    response = asyncio.run(upload())
+
+    assert response.status_code == 413
+    assert response.json() == TOO_LARGE
+    # Without this header, the page couldn't show the reason.
+    assert response.headers["access-control-allow-origin"] == "https://page.example"
+    assert megabytes_read <= most_megabytes_read

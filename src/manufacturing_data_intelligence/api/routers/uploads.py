@@ -1,0 +1,83 @@
+"""Create an Analysis from an uploaded file."""
+
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, File, Request, UploadFile
+from fastapi.responses import JSONResponse
+
+from manufacturing_data_intelligence.api.dependencies import Store
+from manufacturing_data_intelligence.api.documentation import example_answer, example_error
+from manufacturing_data_intelligence.api.errors import FILE_TOO_LARGE, MISSING_FILE, ApiError
+from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
+from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
+from manufacturing_data_intelligence.api.storage import keep_analysis
+from manufacturing_data_intelligence.api.upload_limits import MAX_FILE_BYTES, MAX_REQUEST_BYTES
+from manufacturing_data_intelligence.core.ingestion import analyze_file
+
+LONGEST_FILE_NAME = 255
+
+router = APIRouter(tags=["Analyses"])
+
+
+# Not `async`: FastAPI then runs it in a worker thread, so other requests don't have to wait.
+@router.post(
+    "/api/v1/analyses",
+    summary="Upload a file and analyze it",
+    status_code=201,
+    response_model=CreatedAnalysis,
+    max_body_size=MAX_REQUEST_BYTES,
+    responses={
+        **example_answer(
+            {
+                "analysis_id": "3f1c0a9be27d4856a1d29c40e85b7f63",
+                "snapshot": SAMPLE_SNAPSHOT.to_dict(),
+            },
+            status=201,
+        ),
+        **example_error(413, "File over 10 MB", "content_too_large", FILE_TOO_LARGE),
+        **example_error(
+            415,
+            "Not a CSV or JSON file",
+            "unsupported_file_type",
+            "Unsupported file type. Use a .csv or .json file.",
+        ),
+        **example_error(
+            422,
+            "Unusable File, or no file at all",
+            "unusable_file",
+            "Missing required columns: Cycle Time, Temperature.",
+        ),
+    },
+)
+def create_analysis(
+    request: Request,
+    file: Annotated[UploadFile, File(description="A CSV or JSON file of at most 10 MB")],
+    store: Store,
+) -> JSONResponse:
+    if (file.size or 0) > MAX_FILE_BYTES:
+        raise ApiError(413, "content_too_large", FILE_TOO_LARGE)
+    file_name = _clean_file_name(file.filename or "")
+    if not file_name:
+        raise ApiError(422, "invalid_request", MISSING_FILE)
+    now = datetime.now(UTC).replace(microsecond=0)
+    snapshot = analyze_file(file.file, file_name, generated_at=now)
+    analysis_id = keep_analysis(store, snapshot, now)
+    # There is nothing at the ID itself, so point to the whole Results Report.
+    location = request.app.url_path_for("read_summary", analysis_id=analysis_id)
+    # A finished response, because FastAPI would turn a dict into JSON outside the worker thread.
+    return JSONResponse(
+        {"analysis_id": analysis_id, "snapshot": snapshot.to_dict()},
+        status_code=201,
+        headers={"Location": location},
+    )
+
+
+def _clean_file_name(sent_name: str) -> str:
+    """Make the name safe to show. It is only a label and never says where to store something."""
+    # Some browsers send the whole path. Windows separates folders with a backslash.
+    name = sent_name.replace("\\", "/").split("/")[-1]
+    # Line breaks and invisible characters could make a name look like something else.
+    name = "".join(character for character in name if character.isprintable()).strip()
+    # Keep the end, because it says what type of file it is.
+    return name[-LONGEST_FILE_NAME:]

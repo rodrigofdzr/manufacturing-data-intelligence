@@ -334,6 +334,8 @@ def test_documented_examples_are_what_the_api_really_answers(client: TestClient)
     paths = client.get("/openapi.json").json()["paths"]
 
     for path, operations in paths.items():
+        if "get" not in operations:  # The upload has its own test.
+            continue
         read = operations["get"]
         # Send the request with the example value of every parameter that has one.
         values = {
@@ -354,7 +356,7 @@ def test_every_figure_documents_the_shared_error_format(client: TestClient) -> N
     document = client.get("/openapi.json").json()
 
     for path, operations in document["paths"].items():
-        if path == "/health":
+        if not path.startswith("/api/v1/analyses/"):
             continue
         for status in ("404", "422"):
             content = operations["get"]["responses"][status]["content"]["application/json"]

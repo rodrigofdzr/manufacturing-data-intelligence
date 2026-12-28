@@ -39,8 +39,8 @@ def example_value(value: object) -> dict[str, Example]:
     return {"sample": Example(value=value)}
 
 
-def example_answer(content: object) -> Responses:
-    return {200: _json_example(content)}
+def example_answer(content: object, status: int = 200) -> Responses:
+    return {status: _json_example(content)}
 
 
 def example_error(status: int, description: str, code: str, message: str) -> Responses:

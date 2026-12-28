@@ -7,12 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from manufacturing_data_intelligence.api.documentation import add_documentation_page
 from manufacturing_data_intelligence.api.errors import register_error_handlers
-from manufacturing_data_intelligence.api.routers import analyses, health
+from manufacturing_data_intelligence.api.routers import analyses, health, uploads
 from manufacturing_data_intelligence.api.settings import Settings
+from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore, SnapshotStore
+from manufacturing_data_intelligence.api.upload_limits import refuse_large_requests
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the app. Without settings, as when uvicorn calls this, read the environment."""
+def create_app(settings: Settings | None = None, store: SnapshotStore | None = None) -> FastAPI:
+    """Build the app. Uvicorn passes nothing, so the settings then come from the environment."""
     settings = settings or Settings()
     app = FastAPI(
         title="Manufacturing Data Intelligence",
@@ -22,10 +24,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
     )
+    app.state.store = InMemorySnapshotStore() if store is None else store
     register_error_handlers(app)
     add_documentation_page(app)
     app.include_router(health.router)
+    app.include_router(uploads.router)
     app.include_router(analyses.router)
+    refuse_large_requests(app)
+    # Added last, so that it also covers the answers of everything above.
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET"]
     )
