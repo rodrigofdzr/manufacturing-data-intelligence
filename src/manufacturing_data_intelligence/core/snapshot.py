@@ -112,6 +112,22 @@ class Machine:
     cycle_time_count: int = 0
     outputs_by_product: dict[str, ProductOutput] = field(default_factory=dict)
 
+    @property
+    def total_parts(self) -> int:
+        return sum(output.total_parts for output in self.outputs_by_product.values())
+
+    @property
+    def good_parts(self) -> int:
+        return sum(output.good_parts for output in self.outputs_by_product.values())
+
+    @property
+    def defective_parts(self) -> int:
+        return sum(output.defective_parts for output in self.outputs_by_product.values())
+
+    @property
+    def total_defects(self) -> int:
+        return sum(output.total_defects for output in self.outputs_by_product.values())
+
     def record_cycle(self, event: CycleEvent) -> None:
         self.total_records += 1
         if event.is_part:
