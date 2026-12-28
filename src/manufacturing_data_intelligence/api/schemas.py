@@ -56,6 +56,10 @@ class DataQuality(CoreModel):
     errors_by_code: dict[DataErrorCode, int]
 
 
+class AuditSummary(DataQuality):
+    error_rate_percentage: float
+
+
 class ProductionShare(CoreModel):
     """One Machine and Product pair. The share is of the Good Parts of whichever lists it."""
 
@@ -82,10 +86,13 @@ class ProductFigures(OutputCounts):
     machines: dict[str, ProductionShare]
 
 
-class ResultsReport(CoreModel):
+class Summary(CoreModel):
     metadata: Metadata
     metrics: Metrics
     parts: Parts
+
+
+class ResultsReport(Summary):
     data_quality: DataQuality
     machines: dict[str, MachineFigures]
     products: dict[str, ProductFigures]
