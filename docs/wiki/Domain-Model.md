@@ -6,6 +6,17 @@ The model follows Domain-Driven Design: the classes use the same words as the pe
 
 The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `Machine` tracks a `ProductOutput` for every Product it makes. Every incoming row is checked against `ValidationRules`. A valid one becomes a `CycleEvent` and is counted by its Machine; the others are listed as Invalid Rows. The `IngestionAudit` counts both.
 
+## How Domain-Driven Design is used
+
+| Idea | In this project |
+| --- | --- |
+| One shared language | The [glossary](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/GLOSSARY.md) defines each word, and the code uses the same ones. |
+| Value objects | `CycleEvent`, `InvalidRow`, `FieldError`, `ValidationRules` and `BatchMetadata` can't be changed after they are created. |
+| Aggregate root | `Machine`. A `ProductOutput` belongs to one Machine and is only updated through it. |
+| Rules inside the model | A `CycleEvent` knows if it made a Good Part or a Defective Part. A `Machine` adds up its own Products. |
+| Repository | `SnapshotStore` saves and finds whole Plant Snapshots. |
+| Independent domain | The core knows nothing about the API, the database or the web page. |
+
 ## The classes
 
 | Class | What it is |
@@ -52,7 +63,7 @@ Each metric is one small function in [`metrics.py`](https://github.com/rodrigofd
 | Total records | Valid records + Invalid Rows |
 | Error Rate | Invalid Rows ÷ total records × 100 |
 | Average Cycle Time | Sum of cycle times ÷ number of cycles, without Downtime |
-| Total Defects | Sum of the defects in every Product Output |
+| Total Defects | Sum of the defects of each Machine |
 | Production Count by Machine | Sum of the Good Parts of each Machine |
 
 Without any records, the Error Rate is 0 and the Average Cycle Time is empty (`null`), not 0.

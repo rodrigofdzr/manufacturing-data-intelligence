@@ -29,7 +29,7 @@
 <text x="902" y="108" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >schema_version</text>
 <text x="902" y="127" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >generated_at</text>
 <text x="902" y="146" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >source_file</text>
-<rect x="40" y="340" width="270" height="167" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="340" width="270" height="48" fill="#2a6fb8"/>
+<rect x="40" y="340" width="270" height="205" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="340" width="270" height="48" fill="#2a6fb8"/>
 <text x="175.0" y="357" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >«aggregate root»</text>
 <text x="175.0" y="377" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Machine</text>
 <text x="52" y="408" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >machine_id</text>
@@ -37,14 +37,16 @@
 <text x="52" y="446" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >cycle_time_sum</text>
 <text x="52" y="465" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >cycle_time_count</text>
 <path d="M40 474H310" stroke="#2a6fb8"/>
-<text x="52" y="492" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >record_cycle(event)</text>
-<rect x="40" y="600" width="270" height="134" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="600" width="270" height="34" fill="#2a6fb8"/>
-<text x="175.0" y="623" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >ProductOutput</text>
-<text x="52" y="654" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >good_parts</text>
-<text x="52" y="673" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >defective_parts</text>
-<text x="52" y="692" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >total_defects</text>
-<path d="M40 701H310" stroke="#2a6fb8"/>
-<text x="52" y="719" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >total_parts</text>
+<text x="52" y="492" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >total_parts, good_parts</text>
+<text x="52" y="511" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >defective_parts, total_defects</text>
+<text x="52" y="530" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >record_cycle(event)</text>
+<rect x="40" y="615" width="270" height="134" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="615" width="270" height="34" fill="#2a6fb8"/>
+<text x="175.0" y="638" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >ProductOutput</text>
+<text x="52" y="669" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >good_parts</text>
+<text x="52" y="688" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >defective_parts</text>
+<text x="52" y="707" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >total_defects</text>
+<path d="M40 716H310" stroke="#2a6fb8"/>
+<text x="52" y="734" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >total_parts</text>
 <rect x="465" y="340" width="270" height="103" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="465" y="340" width="270" height="34" fill="#2a6fb8"/>
 <text x="600.0" y="363" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >IngestionAudit</text>
 <text x="477" y="394" font-size="13" fill="#1b2433" font-weight="400" text-anchor="start" >valid_records</text>
@@ -70,8 +72,8 @@
 <text x="190" y="330" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >*</text>
 <path d="M700 226V290H1025V338" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="1040" y="330" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >*</text>
-<path d="M175 507V598" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
-<text x="190" y="590" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >*</text>
+<path d="M175 545V613" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
+<text x="190" y="605" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >*</text>
 <path d="M1025 419V558" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="1048" y="550" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >1..*</text>
 <path d="M470 706H500" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>

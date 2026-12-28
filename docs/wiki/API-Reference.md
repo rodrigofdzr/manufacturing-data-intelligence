@@ -22,6 +22,7 @@ The online API stops when nobody uses it, so the first request can take longer.
 | `GET` | `/api/v1/analyses/{id}/products` | Every Product |
 | `GET` | `/api/v1/analyses/{id}/products/{product_id}` | One Product |
 | `GET` | `/health` | Whether the API is running |
+| `GET` | `/openapi.json` | The OpenAPI 3.1 specification, for tools such as Postman |
 
 `audit/invalid-rows` accepts these parameters:
 

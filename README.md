@@ -51,6 +51,17 @@ The main design choices, each with its decision record:
 - **The API keeps nothing between requests.** Analyses are in the database, so any copy of the API can answer for any of them. ([Record 6](docs/adr/0006-azure-sql-for-analyses.md))
 - **One report format.** The results file and the API's summary have the same structure, and the page reads it without calculating metrics. ([Record 7](docs/adr/0007-one-report-format.md))
 
+These are the main architecture practices, and where to see them:
+
+- **Domain-Driven Design.** The classes use the words of the [glossary](GLOSSARY.md), and the production rules live in them. For example, a Machine adds up its own Good Parts.
+- **Layers with one-way dependencies.** The API and the command use the core, and the core knows neither. A test fails if the core imports anything outside the standard library.
+- **Repository pattern.** The API saves and finds Analyses through one interface, [`SnapshotStore`](src/manufacturing_data_intelligence/api/storage.py). One version uses Azure SQL and another uses memory.
+- **Pure functions for the metrics.** They only read a Plant Snapshot, so the same snapshot always gives the same figures.
+- **Stateless API.** Copies can be added or removed without losing any uploaded Analysis.
+- **Infrastructure as code and automatic delivery.** The API's hosting is described in [`infra/`](infra/), and nothing is published unless every check passes.
+
+The wiki lists [all of them](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/System-Architecture#architecture-practices).
+
 ## 3. Technologies used
 
 | Technology | Used for |
@@ -178,6 +189,7 @@ These are all the endpoints. Those with `{id}` work with the ID of an upload or 
 | `GET` | `/api/v1/analyses/{id}/products/{product_id}` | One Product, such as `PRD-001` |
 | `GET` | `/health` | Whether the API is running |
 | `GET` | `/docs` | The interactive documentation |
+| `GET` | `/openapi.json` | The OpenAPI 3.1 specification, for tools such as Postman |
 
 Every error has the same format: a `code` for programs and a `message` for people.
 

@@ -47,6 +47,24 @@ The core works in two steps:
 
 A CSV file is read row by row. The text of a JSON file is loaded whole, but its records are read one at a time.
 
+## Architecture practices
+
+| Practice | Where it is used | What it gives |
+| --- | --- | --- |
+| Domain-Driven Design | The [Domain Model](Domain-Model.md) | The code uses the same words and rules as the factory. |
+| Layers with one-way dependencies | `api/` and `cli.py` use `core/`, never the other way | The core can be tested and used without the API. A test fails if it imports anything outside the standard library. |
+| Repository pattern | [`SnapshotStore`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/api/storage.py), with one version for Azure SQL and one for memory | The endpoints don't know where Analyses are kept, so the API also runs without a database. |
+| Dependency injection | The API receives its store and settings from outside | Tests can use a different store without changing any code. |
+| Pure functions | The metrics | The same snapshot always gives the same figures. |
+| Streaming | The readers pass on one row at a time | The rows of a file are never all kept as records in memory. |
+| Stateless service | The API keeps uploaded Analyses only in the database | Copies can be added or removed at any time. |
+| Settings from the environment | [`settings.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/api/settings.py) | The same container image runs on any computer or in Azure. |
+| API described with OpenAPI | `/openapi.json`, generated from the code | The documentation follows the code, and other tools can read it. |
+| Infrastructure as code | [`infra/main.bicep`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/main.bicep) | The API's hosting can be reviewed and repeated. |
+| Continuous integration and delivery | [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml) | Nothing is published unless every check passes. |
+| Access without passwords | The API and the pipeline sign in to Azure with their own identities | There is no database or Azure password to store or leak. |
+| Architecture decision records | [`docs/adr/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr) | Each important decision is written down with its reason. |
+
 ## Main decisions
 
 | Decision | Reason |
