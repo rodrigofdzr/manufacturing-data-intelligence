@@ -23,6 +23,9 @@ COPY output/snapshot.json ./output/snapshot.json
 # Shown by /health, so that a deployment can check that the new version is the one that answers.
 ARG COMMIT=unknown
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 COMMIT=$COMMIT
+# Linux otherwise keeps freed memory apart for every thread. With several of the largest files at once,
+# the API then ran out of its 512 MB.
+ENV MALLOC_ARENA_MAX=2
 USER 10001
 EXPOSE 8000
 # One process, because uploads are analyzed one at a time to stay within the memory.
