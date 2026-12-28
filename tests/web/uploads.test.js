@@ -20,19 +20,19 @@ function fakeApi(...answers) {
   return { api: API, send, requests };
 }
 
-const created = () => Response.json({ analysis_id: "a1b2", snapshot }, { status: 201 });
+const created = () => Response.json({ analysis_id: "a1b2", snapshot, report }, { status: 201 });
 
-test("uploads a file and then reads its Results Report", async () => {
-  const network = fakeApi(created(), Response.json(report));
+test("uploads a file and gets its whole Analysis back in one request", async () => {
+  const network = fakeApi(created());
 
   assert.deepEqual(await uploadFile(file, network), { report, snapshot });
 
-  const [upload, reading] = network.requests;
+  assert.equal(network.requests.length, 1);
+  const [upload] = network.requests;
   assert.equal(upload.address, "http://api.test/api/v1/analyses");
   assert.equal(upload.method, "POST");
   assert.equal(upload.body.get("file").name, "line-4.csv");
   assert.equal(await upload.body.get("file").text(), "some records");
-  assert.equal(reading.address, "http://api.test/api/v1/analyses/a1b2/metrics/summary");
 });
 
 const refusal = (status, code, message = "") => Response.json({ code, message }, { status });
@@ -65,18 +65,10 @@ test("says what to do when the API refuses the type, the size or can't save", as
   assert.match(await explanationFor(refusal(503, "storage_unavailable")), /can't save files right now\. Try again later/);
 });
 
-test("asks for the file again when its Analysis no longer exists", async () => {
-  const expected = /no longer available\. Upload the file again/;
-
-  assert.match(await explanationFor(created(), refusal(404, "analysis_not_found")), expected);
-  assert.match(await explanationFor(created(), new Response("Not found", { status: 404 })), expected);
-});
-
-test("explains a missing connection, during the upload or after it", async () => {
+test("explains a missing connection", async () => {
   const expected = /couldn't be reached.*Check your connection/;
 
   assert.match(await explanationFor(new TypeError("Failed to fetch")), expected);
-  assert.match(await explanationFor(created(), new TypeError("Failed to fetch")), expected);
 });
 
 test("explains answers it doesn't expect, such as a page from the hosting platform", async () => {
@@ -88,6 +80,7 @@ test("explains answers it doesn't expect, such as a page from the hosting platfo
     Response.json(null),
     Response.json("text", { status: 400 }),
     Response.json({ something: "else" }, { status: 201 }),
+    Response.json({ analysis_id: "a1b2", snapshot }, { status: 201 }),
   ];
   for (const answer of answers) {
     assert.match(await explanationFor(answer), /^The service gave an unexpected answer\. Try again/);
@@ -107,7 +100,7 @@ test("refuses a wrong type or size without sending anything", async () => {
 test("accepts files of exactly 10 MB, and types in capital letters", async () => {
   const largest = new File([new Uint8Array(10_485_760)], "LINE-4.JSON");
 
-  assert.deepEqual(await uploadFile(largest, fakeApi(created(), Response.json(report))), { report, snapshot });
+  assert.deepEqual(await uploadFile(largest, fakeApi(created())), { report, snapshot });
 });
 
 test("uses the public API, unless the page runs on this computer", () => {

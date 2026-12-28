@@ -21,6 +21,7 @@ from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.storage import keep_analysis
 from manufacturing_data_intelligence.api.upload_limits import MAX_FILE_BYTES, MAX_REQUEST_BYTES
 from manufacturing_data_intelligence.core.ingestion import analyze_file
+from manufacturing_data_intelligence.core.report import build_results_report
 
 LONGEST_FILE_NAME = 255
 
@@ -54,6 +55,7 @@ async def analysis_turn() -> AsyncIterator[None]:
             {
                 "analysis_id": "3f1c0a9be27d4856a1d29c40e85b7f63",
                 "snapshot": SAMPLE_SNAPSHOT.to_dict(),
+                "report": build_results_report(SAMPLE_SNAPSHOT),
             },
             status=201,
         ),
@@ -95,11 +97,17 @@ def create_analysis(
     analysis_id = keep_analysis(store, snapshot, now)
     # There is nothing at the ID itself, so point to the whole Results Report.
     location = request.app.url_path_for("read_summary", analysis_id=analysis_id)
+    # The report comes along, so that nobody has to look up what was just worked out.
+    answer = {
+        "analysis_id": analysis_id,
+        "snapshot": snapshot.to_dict(),
+        "report": build_results_report(snapshot),
+    }
     # A finished response, because FastAPI would turn a dict into JSON outside the worker thread.
     # `json.dumps` writes special characters as codes such as `\u00e9`. Without that, one emoji
     # would make Python use four times the memory for the whole text.
     return Response(
-        json.dumps({"analysis_id": analysis_id, "snapshot": snapshot.to_dict()}),
+        json.dumps(answer),
         status_code=201,
         headers={"Location": location},
         media_type="application/json",

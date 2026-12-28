@@ -127,6 +127,7 @@ class PlantSnapshot(CoreModel):
 class CreatedAnalysis(BaseModel):
     analysis_id: str
     snapshot: PlantSnapshot
+    report: ResultsReport
 
 
 class InvalidRowsPage(BaseModel):
