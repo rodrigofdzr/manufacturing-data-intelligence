@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { chooseApi } from "../../web/js/uploads.js";
+
 const PROJECT = new URL("../../", import.meta.url);
 
 test("the page's code contains no machine, product or file names from the sample", () => {
@@ -22,4 +24,11 @@ test("the page's code contains no machine, product or file names from the sample
     const code = readFileSync(file, "utf8");
     assert.deepEqual(names.filter((name) => code.includes(name)), [], file);
   }
+});
+
+test("the page's security policy lets it call the API", () => {
+  const page = readFileSync(new URL("web/index.html", PROJECT), "utf8");
+  const allowed = page.match(/connect-src ([^;"]+)/)?.[1].split(" ") ?? [];
+
+  assert.deepEqual(allowed, ["'self'", chooseApi("example.com"), chooseApi("localhost")]);
 });

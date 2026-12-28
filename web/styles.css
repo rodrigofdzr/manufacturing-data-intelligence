@@ -125,11 +125,13 @@ h1 {
 .choices {
   display: flex;
   flex-wrap: wrap;
+  align-items: start;
   gap: 1.25rem 1.5rem;
   margin-top: 2.25rem;
 }
 
 .choice p {
+  max-width: 25rem;
   margin-top: 0.5rem;
   color: var(--on-blue-quiet);
 }
@@ -150,18 +152,30 @@ h1 {
   background: var(--on-blue);
 }
 
-.button-unavailable,
-.button-unavailable:hover {
+/* While a file is being analyzed. */
+.button[aria-disabled="true"],
+.button[aria-disabled="true"]:hover {
   border: 2px dashed var(--on-blue-quiet);
   background: none;
   color: var(--on-blue-quiet);
   cursor: not-allowed;
 }
 
-.status {
+.messages {
   max-width: 34rem;
   min-height: 1.55em;
   margin-block: 1rem auto;
+  scroll-margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.messages progress {
+  width: 100%;
+  accent-color: var(--brass);
+}
+
+.messages .button {
+  margin-top: 0.75rem;
 }
 
 /* Results */
@@ -620,6 +634,12 @@ input[type="radio"] {
   color: var(--ink-quiet);
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+
 a {
   color: inherit;
   font-weight: 600;
@@ -680,8 +700,12 @@ a {
 }
 
 @media (max-width: 40rem) {
-  .status {
+  .messages {
     max-width: 14rem;
+  }
+
+  .choice p {
+    max-width: 19rem;
   }
 
   .figures {
