@@ -23,7 +23,7 @@ def parse_cycle_event(row: dict[str, Any]) -> CycleEvent:
         machine_id=row["Machine ID"],
         product_id=row["Product ID"],
         cycle_time=float(row["Cycle Time"]),
-        status=ProductionStatus(row["Production Status"]),
+        production_status=ProductionStatus(row["Production Status"]),
         defect_count=int(row["Defect Count"]),
         temperature=float(row["Temperature"]),
     )
