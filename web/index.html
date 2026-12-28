@@ -74,7 +74,7 @@
             <dt>Error rate</dt>
             <dd class="value" data-figure="errorRate"></dd>
             <dd class="meaning">
-              Invalid records, left out of the production figures:
+              Invalid rows, left out of the production figures:
               <span data-figure="invalidRecords"></span>.
             </dd>
           </div>
@@ -90,27 +90,147 @@
           </div>
         </dl>
 
-        <section class="production" aria-labelledby="production-title">
-          <div class="production-total">
+        <section class="block production" aria-labelledby="production-title">
+          <div>
             <h3 id="production-title">Production count</h3>
             <p class="value value-large" data-figure="productionCount"></p>
+          </div>
+          <div>
             <p class="meaning">
               <strong>This counts good parts only:</strong> parts from a completed cycle with no defects.
             </p>
             <p class="meaning">Defective parts, not included: <span data-figure="defectiveParts"></span>.</p>
           </div>
+        </section>
 
-          <div class="production-by-machine">
-            <table id="machines-table">
-              <caption>Production count by machine</caption>
-              <thead>
-                <tr><th scope="col">Machine</th><th scope="col">Good parts</th></tr>
-              </thead>
-              <tbody id="machines"></tbody>
-            </table>
-            <p id="no-machines" class="meaning" hidden>No machine has valid records in this file.</p>
+        <p id="no-machines" class="block meaning" hidden>
+          There are no breakdowns, because no machine has valid records in this file.
+        </p>
+
+        <div id="breakdowns">
+          <p id="list-limit" class="block meaning" hidden></p>
+
+          <div class="block outputs">
+            <section aria-labelledby="machines-title">
+              <h3 id="machines-title">Parts by machine</h3>
+              <div class="scroll-area" role="group" aria-labelledby="machines-title">
+                <table class="outputs-table" aria-labelledby="machines-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Machine</th>
+                      <th scope="col"><span class="swatch good"></span>Good parts</th>
+                      <th scope="col"><span class="swatch defective"></span>Defective parts</th>
+                    </tr>
+                  </thead>
+                  <tbody id="machines"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section aria-labelledby="products-title">
+              <h3 id="products-title">Parts by product</h3>
+              <div class="scroll-area" role="group" aria-labelledby="products-title">
+                <table class="outputs-table" aria-labelledby="products-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col"><span class="swatch good"></span>Good parts</th>
+                      <th scope="col"><span class="swatch defective"></span>Defective parts</th>
+                    </tr>
+                  </thead>
+                  <tbody id="products"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <section class="block" aria-labelledby="grid-title">
+            <h3 id="grid-title">Machines and products</h3>
+            <p class="meaning">
+              Each cell is one machine making one product. Stronger shading means a higher number.
+              A dash means that the machine has no valid records of that product.
+            </p>
+            <fieldset id="grid-measures" class="measures">
+              <legend>Show</legend>
+              <label><input type="radio" name="measure" value="defective_parts" checked> Defective parts</label>
+              <label><input type="radio" name="measure" value="good_parts"> Good parts</label>
+              <label>
+                <input type="radio" name="measure" value="share_percentage">
+                Share of the machine's good parts
+              </label>
+            </fieldset>
+            <div class="scroll-area" role="group" aria-labelledby="grid-title">
+              <table id="grid" class="grid-table" aria-labelledby="grid-title">
+                <thead id="grid-products"></thead>
+                <tbody id="grid-machines"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="block" aria-labelledby="invalid-rows-title">
+          <h3 id="invalid-rows-title">Invalid rows</h3>
+          <p class="meaning">
+            Records with at least one error are left out of every production figure and listed here.
+            The row number counts the records in the file, starting at 1 and without the header.
+          </p>
+          <p id="no-invalid-rows" class="empty-message" hidden>This file has no invalid rows.</p>
+
+          <div id="invalid-rows-explorer" class="explorer">
+            <fieldset id="error-types" class="error-types">
+              <legend>Show rows with</legend>
+            </fieldset>
+
+            <div>
+              <p id="invalid-rows-shown" class="rows-shown" role="status"></p>
+              <!-- Small screens stack the cells, which makes browsers forget that this is a table. The roles keep it one. -->
+              <table id="invalid-rows-table" class="invalid-rows-table" role="table" aria-labelledby="invalid-rows-title">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Row</th>
+                    <th scope="col" role="columnheader">Field</th>
+                    <th scope="col" role="columnheader">Original value</th>
+                    <th scope="col" role="columnheader">Reason</th>
+                  </tr>
+                </thead>
+              </table>
+              <nav id="pages" class="pages" aria-label="Pages of invalid rows">
+                <button type="button" id="previous-page" class="page-button">Previous</button>
+                <button type="button" id="next-page" class="page-button">Next</button>
+              </nav>
+            </div>
           </div>
         </section>
+      </section>
+
+      <section class="column how-it-works" aria-labelledby="how-it-works-title">
+        <h2 id="how-it-works-title">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>Check every record</h3>
+            <p>
+              Each record needs a timestamp, machine, product, cycle time, production status,
+              defect count and temperature. Values are never corrected or guessed.
+            </p>
+          </li>
+          <li>
+            <h3>Leave out the invalid rows</h3>
+            <p>
+              One error is enough to leave a record out. Each invalid row is listed with all its errors,
+              so that you can find it and fix it in the source file.
+            </p>
+          </li>
+          <li>
+            <h3>Count the rest</h3>
+            <p>
+              A part is good when its cycle was completed with no defects. Any other part is defective
+              and counts once. Downtime makes no part.
+            </p>
+          </li>
+        </ol>
+        <p>
+          <a href="https://github.com/rodrigofdzr/manufacturing-data-intelligence">See the code and documentation on GitHub</a>
+        </p>
       </section>
     </main>
   </body>

@@ -12,7 +12,8 @@
   --ink: #14203a;
   --ink-quiet: #4a586f;
   --rule: #c5cedb;
-  --bar: #2a55b8;
+  --good: #2a55b8;
+  --defective: #b8560f;
 
   /* DIN is the lettering of technical drawings. Apple and Windows devices include a version of it. */
   --din: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
@@ -26,7 +27,8 @@
     --ink: #e9eef8;
     --ink-quiet: #a9b6cc;
     --rule: #2e3b55;
-    --bar: #7d9ff0;
+    --good: #7698ec;
+    --defective: #d9822b;
   }
 }
 
@@ -62,7 +64,7 @@ dd {
 }
 
 :focus-visible {
-  outline: 3px solid var(--bar);
+  outline: 3px solid var(--good);
   outline-offset: 4px;
 }
 
@@ -178,7 +180,6 @@ h1 {
 
 .results-heading p,
 .meaning,
-caption,
 thead {
   color: var(--ink-quiet);
 }
@@ -232,58 +233,399 @@ h3 {
   color: var(--ink);
 }
 
-.production {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 2rem 4rem;
+.block {
   margin-top: 3rem;
   padding-top: 0.875rem;
   border-top: 2px solid var(--ink);
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+p.block {
+  max-width: none;
 }
 
-caption {
-  padding-bottom: 0.5rem;
-  text-align: start;
+.production {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem 4rem;
+}
+
+/* Breakdowns by machine and by product */
+
+.outputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 2.5rem 4rem;
+}
+
+.scroll-area {
+  position: relative;
+  max-height: min(36rem, 75vh);
+  margin-top: 0.75rem;
+  overflow: auto;
+}
+
+/* The frame shows that there is more to see. */
+.scroll-area[data-scrolls] {
+  border: 1px solid var(--ink-quiet);
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 th,
 td {
-  padding: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
   border-top: 1px solid var(--rule);
   text-align: start;
-  vertical-align: middle;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 thead th {
   font-size: 0.9375rem;
   font-weight: 400;
+  vertical-align: bottom;
 }
 
-tbody th {
-  width: 30%;
-  padding-inline-end: 1.5rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.scroll-area thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
 }
 
-.bar-and-count {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+.outputs-table tbody tr:first-child > * {
+  border-top: 0;
+}
+
+/* The names take all the space that the figures leave, however long either of them is. */
+.outputs-table :is(th, td):first-child {
+  width: 100%;
+  padding-inline-start: 0;
+}
+
+.scroll-area[data-scrolls] th:first-child {
+  padding-inline-start: 0.75rem;
+}
+
+.outputs-table :is(th, td):not(:first-child) {
+  min-width: 6.5rem;
+  padding-inline-start: 0;
+  overflow-wrap: normal;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
+.bars {
+  display: flex;
+  gap: 2px;
+  margin-top: 0.375rem;
+}
+
 .bar {
-  width: calc(var(--length) * (100% - 5rem));
-  height: 1rem;
-  border-radius: 0 4px 4px 0;
-  background: var(--bar);
+  width: calc(var(--length) * 100%);
+  height: 0.75rem;
   transform-origin: left;
+}
+
+.bar:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.75rem;
+  margin-inline-end: 0.375rem;
+}
+
+.good {
+  background: var(--good);
+}
+
+/* Drawn like a cut surface in a technical drawing, so that it differs from good parts by more than color. */
+.defective {
+  border: 1.5px solid var(--defective);
+  background: repeating-linear-gradient(-45deg, var(--defective) 0 1.5px, transparent 1.5px 4.5px);
+}
+
+/* Machine and product grid */
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+label {
+  cursor: pointer;
+}
+
+input[type="radio"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 0.375rem 0 0;
+  accent-color: var(--good);
+  vertical-align: -0.125rem;
+}
+
+.block > .meaning {
+  max-width: 44rem;
+  margin-top: 0.25rem;
+}
+
+.measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.measures label {
+  display: flex;
+  padding-block: 0.25rem;
+}
+
+.measures input {
+  flex: none;
+  margin-top: 0.25rem;
+}
+
+/* The gaps between cells keep neighbors with similar shades apart. */
+.grid-table {
+  border-spacing: 2px;
+}
+
+.grid-table :is(th, td) {
+  min-width: 5.5rem;
+  border: 0;
+}
+
+.grid-table td {
+  background: color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 50%), var(--surface));
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-table {
+  --shade-color: var(--good);
+}
+
+.grid-table[data-measure="defective_parts"] {
+  --shade-color: var(--defective);
+}
+
+.grid-table thead th:not(:first-child) {
+  text-align: end;
+}
+
+.grid-table th:first-child {
+  padding-inline-start: 0;
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--surface);
+}
+
+.grid-table thead th:first-child {
+  z-index: 2;
+}
+
+.short-name {
+  display: -webkit-box;
+  width: max-content;
+  max-width: 10rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+}
+
+.grid-table thead .short-name {
+  margin-inline-start: auto;
+}
+
+.for-screen-readers {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Invalid rows */
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 2rem 4rem;
+  margin-top: 1.25rem;
+}
+
+.empty-message {
+  margin-top: 1rem;
+}
+
+.error-types > :not(legend) {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.error-types .meaning {
+  padding-inline-start: 1.5rem;
+}
+
+.error-type-name {
+  font-weight: 600;
+}
+
+.error-type-count {
+  color: var(--ink-quiet);
+}
+
+.rows-shown {
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.invalid-rows-table th,
+.invalid-rows-table td {
+  overflow-wrap: anywhere;
+}
+
+.invalid-rows-table :is(th, td) {
+  padding-inline: 0 1rem;
+}
+
+.invalid-rows-table {
+  table-layout: fixed;
+}
+
+.invalid-rows-table thead th:nth-child(1) {
+  width: 15%;
+}
+
+.invalid-rows-table thead th:nth-child(2) {
+  width: 20%;
+}
+
+.invalid-rows-table strong {
+  display: block;
+}
+
+.original-value {
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-decoration-break: clone;
+  unicode-bidi: isolate;
+  white-space: pre-wrap;
+}
+
+.value-note {
+  color: var(--ink-quiet);
+  font-style: italic;
+}
+
+.original-value + .value-note {
+  display: block;
+}
+
+.row-label {
+  display: none;
+}
+
+.pages {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.page-button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1.25rem;
+  border: 2px solid var(--good);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: 700 1.0625rem/1.2 var(--din);
+  cursor: pointer;
+}
+
+.page-button:hover {
+  border-color: var(--ink);
+}
+
+.page-button[aria-disabled="true"] {
+  border: 2px dashed var(--ink-quiet);
+  color: var(--ink-quiet);
+  cursor: not-allowed;
+}
+
+/* How it works */
+
+.how-it-works {
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+
+.results:not([hidden]) + .how-it-works {
+  padding-top: 0;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 1.5rem 0 2rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  padding-top: 0.875rem;
+  border-top: 2px solid var(--ink);
+  counter-increment: step;
+}
+
+.steps h3::before {
+  content: counter(step) ". ";
+}
+
+.steps p {
+  max-width: 34rem;
+  margin-top: 0.25rem;
+  color: var(--ink-quiet);
+}
+
+a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration-color: var(--good);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -304,8 +646,10 @@ tbody th {
 
 /* High contrast modes remove background colors, so the bars need one that is kept. */
 @media (forced-colors: active) {
-  .bar {
-    background: CanvasText;
+  .bar,
+  .swatch {
+    --good: CanvasText;
+    --defective: CanvasText;
     forced-color-adjust: none;
   }
 }
@@ -327,8 +671,10 @@ tbody th {
   }
 }
 
-@media (max-width: 48rem) {
-  .production {
+@media (max-width: 56rem) {
+  .outputs,
+  .explorer,
+  .steps {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -340,5 +686,42 @@ tbody th {
 
   .figures {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .outputs-table :is(th, td):not(:first-child) {
+    min-width: 0;
+  }
+
+  .short-name {
+    max-width: 7rem;
+  }
+
+  .outputs-table .swatch {
+    display: block;
+    margin-inline: auto 0;
+  }
+
+  /* Four columns don't fit, so each error becomes a short block below its row number. */
+  .invalid-rows-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .invalid-rows-table :is(tbody, tr, th, td) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .invalid-rows-table tbody {
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .invalid-rows-table tr + tr {
+    margin-top: 0.75rem;
+  }
+
+  .row-label {
+    display: inline;
   }
 }
