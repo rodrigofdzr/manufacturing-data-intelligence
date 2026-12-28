@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     # Every error of an uploaded file is saved and returned. Without a limit, a small file with
     # nothing but errors would need more memory than the API has.
     max_field_errors: PositiveInt = 20_000
+    # The same goes for a file in which every row has a new Machine or Product.
+    max_pairs: PositiveInt = 10_000
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

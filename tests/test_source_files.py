@@ -13,6 +13,7 @@ import pytest
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.file_errors import (
     TooManyErrorsError,
+    TooManyPairsError,
     UnsupportedFileTypeError,
     UnusableFileError,
 )
@@ -354,3 +355,44 @@ def test_spaces_between_json_records_are_allowed() -> None:
     other = RECORD.replace("MC-001", "MC-002")
 
     assert metrics.valid_records(analyze(f" [\n {RECORD} ,\r\n\t{other} ] \n", "a.json")) == 2
+
+
+# Three pairs: MC-001 makes two Products, and MC-002 makes one of them too.
+THREE_PAIRS = "\n".join(
+    [
+        HEADER,
+        "2026-01-01 08:00:00,MC-001,PRD-001,10.5,Completed,0,40",
+        "2026-01-01 08:01:00,MC-001,PRD-002,10.5,Completed,0,40",
+        "2026-01-01 08:02:00,MC-001,PRD-001,10.5,Completed,0,40",
+        "2026-01-01 08:03:00,MC-002,PRD-001,10.5,Completed,0,40",
+    ]
+)
+
+
+def test_number_of_machine_and_product_pairs_can_be_limited() -> None:
+    # The unclosed quote is never reached, because reading stops at the third pair.
+    file = BytesIO(f'{THREE_PAIRS}\n"{ROW}'.encode())
+
+    with pytest.raises(TooManyPairsError) as raised:
+        analyze_file(file, "a.csv", GENERATED_AT, max_pairs=2)
+
+    assert str(raised.value) == (
+        "The file has more than 2 different pairs of Machine and Product, so it was not analyzed. "
+        "Check that the Machine ID and Product ID columns hold the right values."
+    )
+
+
+def test_exactly_the_allowed_number_of_pairs_is_accepted() -> None:
+    file = BytesIO(THREE_PAIRS.encode())
+
+    snapshot = analyze_file(file, "a.csv", GENERATED_AT, max_pairs=3)
+
+    assert metrics.production_count_by_machine(snapshot) == {"MC-001": 3, "MC-002": 1}
+
+
+def test_pairs_are_not_limited_by_default() -> None:
+    many = "\n".join(
+        f"2026-01-01 08:00:00,MC-{n},PRD-{n},10.5,Completed,0,40" for n in range(20_000)
+    )
+
+    assert len(analyze(f"{HEADER}\n{many}", "a.csv").machines) == 20_000

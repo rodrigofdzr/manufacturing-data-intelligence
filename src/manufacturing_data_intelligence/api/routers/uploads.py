@@ -57,7 +57,7 @@ async def analysis_turn() -> AsyncIterator[None]:
         ),
         **example_error(
             422,
-            "Unusable File, a file with too many errors, or no file at all",
+            "Unusable File, a file over one of the limits, or no file at all",
             "unusable_file",
             "Missing required columns: Cycle Time, Temperature.",
         ),
@@ -76,7 +76,11 @@ def create_analysis(
         raise ApiError(422, "invalid_request", MISSING_FILE)
     now = datetime.now(UTC).replace(microsecond=0)
     snapshot = analyze_file(
-        file.file, file_name, generated_at=now, max_field_errors=settings.max_field_errors
+        file.file,
+        file_name,
+        generated_at=now,
+        max_field_errors=settings.max_field_errors,
+        max_pairs=settings.max_pairs,
     )
     analysis_id = keep_analysis(store, snapshot, now)
     # There is nothing at the ID itself, so point to the whole Results Report.

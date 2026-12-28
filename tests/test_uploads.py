@@ -359,19 +359,41 @@ def test_uploads_are_analyzed_one_at_a_time_without_holding_up_other_requests() 
     assert store.most_waiting == 1
 
 
-def test_file_with_too_many_errors_is_refused_and_not_saved() -> None:
-    # The default is written out here, so that changing it by accident fails this test.
-    assert Settings().max_field_errors == 20_000
-    settings = Settings(allowed_origins=[], max_field_errors=7)
-    client = TestClient(create_app(settings, BrokenStore()))
+@pytest.mark.parametrize(
+    ("limits", "code", "message"),
+    [
+        (
+            {"max_field_errors": 2},
+            "too_many_errors",
+            "The file has more than 2 errors, so it was not analyzed. "
+            "Check that its columns and values have the right format.",
+        ),
+        (
+            {"max_pairs": 2},
+            "too_many_pairs",
+            "The file has more than 2 different pairs of Machine and Product, so it was not "
+            "analyzed. Check that the Machine ID and Product ID columns hold the right values.",
+        ),
+    ],
+)
+def test_file_over_a_limit_is_refused_and_not_saved(
+    limits: dict[str, int], code: str, message: str
+) -> None:
+    client = TestClient(create_app(Settings(allowed_origins=[], **limits), BrokenStore()))
+    rows = [
+        "2026-01-01 08:00:00,Press 1,PRD-001,10.0,Completed,0,40",
+        "2026-01-01 08:01:00,Press 2,PRD-001,10.0,Completed,0,40",
+        "2026-01-01 08:02:00,Press 2,PRD-002,10.0,Completed,0,40",
+        "2026-01-01 08:03:00,Press 2,PRD-001,,Completed,,",
+    ]
 
-    response = client.post(ANALYSES, files={"file": ("a.csv", f"{HEADER}\n,\n,\n".encode())})
+    response = client.post(ANALYSES, files={"file": ("a.csv", "\n".join([HEADER, *rows]).encode())})
 
     assert response.status_code == 422
-    assert response.json() == {
-        "code": "too_many_errors",
-        "message": (
-            "The file has more than 7 errors, so it was not analyzed. "
-            "Check that its columns and values have the right format."
-        ),
-    }
+    assert response.json() == {"code": code, "message": message}
+
+
+def test_default_limits_of_an_upload() -> None:
+    # Written out here, so that changing one by accident fails a test.
+    assert Settings().max_field_errors == 20_000
+    assert Settings().max_pairs == 10_000
