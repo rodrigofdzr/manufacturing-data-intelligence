@@ -3,13 +3,19 @@ name = "manufacturing-data-intelligence"
 version = "0.1.0"
 description = "Turns raw production-line records into trustworthy production figures"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi>=0.169.1",
+    "pydantic-settings>=2.16.4",
+    "scalar-fastapi>=1.15.0",
+    "uvicorn>=0.58.0",
+]
 
 [project.scripts]
 mdi = "manufacturing_data_intelligence.cli:main"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.2",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",

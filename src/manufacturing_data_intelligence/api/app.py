@@ -1,0 +1,20 @@
+"""Puts the API together."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from manufacturing_data_intelligence.api.errors import register_error_handlers
+from manufacturing_data_intelligence.api.routers import health
+from manufacturing_data_intelligence.api.settings import Settings
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build the app. Without settings, as when uvicorn calls this, read the environment."""
+    settings = settings or Settings()
+    app = FastAPI(title="Manufacturing Data Intelligence")
+    register_error_handlers(app)
+    app.include_router(health.router)
+    app.add_middleware(
+        CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET"]
+    )
+    return app
