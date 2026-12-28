@@ -2,7 +2,13 @@
 
 Reads a CSV or JSON file of production records, checks every record, and reports production figures from the valid ones only. Each record it leaves out is listed with all the reasons.
 
-You can use it as a command, an API or a web page. The command and the API analyze your own files; the page only shows the sample file for now. To see the sample results without installing anything, open the [web page](https://rodrigofdzr.github.io/manufacturing-data-intelligence/).
+You can use it in three ways:
+
+- **[Web page](https://rodrigofdzr.github.io/manufacturing-data-intelligence/):** explore the sample or upload your own file, without installing anything.
+- **[API](https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs):** upload files and read their figures from other programs.
+- **Command:** analyze files on your own computer.
+
+The [wiki](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki) explains the architecture, the domain model and the API in more detail.
 
 Words with capitals, such as Good Part, are defined in the [glossary](GLOSSARY.md).
 
@@ -19,7 +25,11 @@ This project does that work the same way every time. It answers two questions:
 
 ## 2. Solution architecture
 
-![A production file goes through the REST API or the command line into the core, which counts valid rows, calculates the figures and saves the results. The web page shows the saved sample.](docs/images/architecture.svg)
+This is the container diagram of the [C4 model](https://c4model.com/), a standard way to draw software architecture. It shows the parts that run or store data on their own.
+
+![The analyst uses the command line or the web page. The web page and other programs use the API, which keeps analyses in Azure SQL Database. The sample result files are published with the page.](docs/wiki/images/containers.svg)
+
+The other levels are in the wiki's [System Architecture](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/System-Architecture) guide.
 
 A file becomes figures in two steps. First, each valid record adds to the counts in a Plant Snapshot, and each Invalid Row is listed there with its errors. Then small functions calculate every figure from those counts.
 
@@ -28,15 +38,17 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | Core | [`core/`](src/manufacturing_data_intelligence/core/) | Reads files, checks records, counts and calculates. It uses only the Python standard library and knows nothing about the API. |
 | Command | [`cli.py`](src/manufacturing_data_intelligence/cli.py) | Runs the core on one file, prints the main figures and saves both result files. |
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
-| Web page | [`web/`](web/) | Shows the saved sample results. It is a static page and doesn't need the API. |
-| Pipeline | [`ci.yml`](.github/workflows/ci.yml) | Runs every check on each pull request, and publishes the page from `main`. |
+| Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
+| Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
+| Pipeline | [`.github/workflows/`](.github/workflows/) | Runs every check on each pull request. From `main`, it publishes the page and updates the API. |
 
 The main design choices, each with its decision record:
 
 - **Save counts, calculate later.** A figure can't disagree with the counts behind it, and most new metrics don't need the source file again. ([Record 1](docs/adr/0001-counters-first-metrics-on-read.md))
-- **Machines are the center of the model.** Every record comes from a Machine, so counts are stored there. Product figures are added up from the Machines, so the two can't drift apart. ([Record 2](docs/adr/0002-machine-as-aggregate-root.md))
+- **Machines are the center of the model.** Every record comes from a Machine, as in the factory, so counts are stored there. They take O(machines × products) space instead of O(rows). Product figures are added up from the Machines, so the two can't disagree. ([Record 2](docs/adr/0002-machine-as-aggregate-root.md))
 - **Production Count means Good Parts:** parts from a Completed cycle with no defects. Every other part is a Defective Part, so Total Parts = Production Count + Defective Parts. ([Record 3](docs/adr/0003-production-count-means-good-parts.md))
 - **One error excludes the whole row.** Every production figure then covers the same set of records. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
+- **The API keeps nothing between requests.** Analyses are in the database, so any copy of the API can answer for any of them. ([Record 6](docs/adr/0006-azure-sql-for-analyses.md))
 - **One report format.** The results file and the API's summary have the same structure, and the page reads it without calculating metrics. ([Record 7](docs/adr/0007-one-report-format.md))
 
 ## 3. Technologies used
@@ -47,12 +59,14 @@ The main design choices, each with its decision record:
 | [FastAPI](https://fastapi.tiangolo.com/) and [Uvicorn](https://uvicorn.dev/) | The API, and the server that runs it |
 | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | Reading the API's settings from the environment |
 | [python-multipart](https://github.com/Kludex/python-multipart) | Reading uploaded files in the API |
+| [Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/) and [mssql-python](https://github.com/microsoft/mssql-python) | Keeping uploaded Analyses, and the driver that connects to it |
+| [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/), [Docker](https://www.docker.com/) and [Bicep](https://learn.microsoft.com/azure/azure-resource-manager/bicep/) | Running the API online, packaging it, and describing its infrastructure |
 | [Scalar](https://scalar.com/) | The API's interactive documentation |
 | HTML, CSS and JavaScript | The web page, with no framework and no build tools |
 | [uv](https://docs.astral.sh/uv/) | Installing Python and the packages, at the exact versions in `uv.lock` |
 | [pytest](https://docs.pytest.org/), [Ruff](https://docs.astral.sh/ruff/) and [mypy](https://mypy.readthedocs.io/) | Tests, code style and type checks |
 | [Node.js](https://nodejs.org/) | Running the page's tests; the page itself doesn't need it |
-| [GitHub Actions](https://docs.github.com/en/actions) and [GitHub Pages](https://docs.github.com/en/pages) | Running the checks and hosting the page |
+| [GitHub Actions](https://docs.github.com/en/actions) and [GitHub Pages](https://docs.github.com/en/pages) | Running the checks, updating the API and hosting the page |
 
 ## 4. Installation
 
@@ -106,7 +120,9 @@ If the whole file can't be used, for example because a column is missing, the co
 
 ### Open the web page
 
-The page is published at <https://rodrigofdzr.github.io/manufacturing-data-intelligence/>. To open it from your own copy, build the site folder and serve it:
+The page is at <https://rodrigofdzr.github.io/manufacturing-data-intelligence/>. Choose **Try sample data**, or upload a CSV or JSON file. The first upload can take about a minute, because the API and its database stop when nobody uses them.
+
+To open the page from your own copy, build the site folder and serve it:
 
 ```sh
 sh scripts/build_site.sh
@@ -115,7 +131,9 @@ uv run python -m http.server 8080 --bind 127.0.0.1 --directory _site
 
 Go to <http://127.0.0.1:8080> and choose **Try sample data**. After changing the page or the sample results, run the first command again and reload.
 
-### Start the API
+### Use the API
+
+The API is online at <https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs>. To start it on your own computer instead:
 
 ```sh
 uv run uvicorn --factory manufacturing_data_intelligence.api.app:create_app
@@ -156,6 +174,8 @@ These are all the endpoints. Those with `{id}` work with the ID of an upload or 
 | `GET` | `/docs` | The interactive documentation |
 
 Every error has the same format: a `code` for programs and a `message` for people.
+
+On your own computer, Analyses are kept in memory and are gone when the API stops. To keep them in a database, set `DATABASE_CONNECTION_STRING`.
 
 Web pages on other sites can't call the API unless you allow them. List their addresses, separated by commas, in the `ALLOWED_ORIGINS` environment variable or in a `.env` file.
 
@@ -245,14 +265,6 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 
 ## 8. Known limitations
 
-**Not available yet**
-
-- **Uploads on the page.** Its upload button is turned off. Use the command or the API for your own file.
-- **Lasting storage for uploads.** The API keeps Analyses in memory, so they are gone when it stops. It keeps at most 100 MB and removes the oldest first. Analyses older than seven days are removed when a new one is created. [Record 6](docs/adr/0006-azure-sql-for-analyses.md) describes a database for them, with its costs, but it has not been built.
-- **A hosted API.** It only runs on your own computer.
-
-**Results of the design**
-
 - **No user accounts.** An ID that can't be guessed is all that protects an uploaded Analysis, and the number of uploads is not limited.
 - **No trends over time and no temperature figures.** Both values are checked and then dropped, which keeps the snapshot small. ([Record 5](docs/adr/0005-no-time-dimension.md))
 - **Some good values are lost.** A row with only a wrong temperature is left out completely. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
@@ -261,10 +273,9 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 - **Memory grows with the file.** The text of a JSON file is loaded whole, while a CSV file is read row by row. For both, one small key per valid row is kept to find duplicates.
 - **Limits can only be changed in code.** They are in `ValidationRules`; neither the command nor the API has an option for them.
 - **Average Cycle Time has no unit**, because the source file doesn't give one.
-
-**Setup**
-
-- **The API's documentation page needs an internet connection**, because it loads Scalar from a public server. The API itself doesn't.
+- **The first upload after a quiet period is slow.** The API and its free database stop when nobody uses them, and need about a minute to start again.
+- **Uploads are deleted after seven days**, the next time somebody uploads a file.
+- **Files are analyzed during the upload.** Files much larger than 10 MB would need a queue and background workers.
 
 ## 9. AI tools used and what each was for
 
