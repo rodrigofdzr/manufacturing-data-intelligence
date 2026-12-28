@@ -3,8 +3,8 @@
 <desc id="d">The page sends the file to the API. The API lets the core analyze it, deletes analyses older than seven days, saves the new one and returns its ID. The page then asks for the summary with that ID and shows the figures.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker><marker id="own" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#1b2433"/></marker></defs>
 <rect width="1200" height="850" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
-<path d="M100 70V795" stroke="#9aa5b5" stroke-width="1.3" stroke-dasharray="5 5"/><rect x="25" y="26" width="150" height="44" rx="6" fill="#08427b"/>
-<text x="100" y="53" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Visitor</text>
+<path d="M100 88V795" stroke="#9aa5b5" stroke-width="1.3" stroke-dasharray="5 5"/><g fill="none" stroke="#08427b" stroke-width="2.4" stroke-linecap="round"><circle cx="100" cy="22" r="8"/><path d="M100 30V47M86 36H114M100 47L89 62M100 47L111 62"/></g>
+<text x="100" y="80" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle" >Production analyst</text>
 <path d="M340 70V795" stroke="#9aa5b5" stroke-width="1.3" stroke-dasharray="5 5"/><rect x="265" y="26" width="150" height="44" rx="6" fill="#2a6fb8"/>
 <text x="340" y="53" font-size="15.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Web page</text>
 <path d="M600 70V795" stroke="#9aa5b5" stroke-width="1.3" stroke-dasharray="5 5"/><rect x="525" y="26" width="150" height="44" rx="6" fill="#2a6fb8"/>
