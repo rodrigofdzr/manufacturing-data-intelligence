@@ -140,7 +140,7 @@ def test_errors_of_an_invalid_row_cannot_be_changed(tmp_path: Path) -> None:
     assert all(isinstance(row.errors, tuple) for row in snapshot.invalid_rows)
 
 
-def test_report_shows_the_rounded_metrics_the_parts_and_the_data_quality(tmp_path: Path) -> None:
+def test_report_keeps_a_fixed_order_and_rounds_its_figures(tmp_path: Path) -> None:
     report = build_results_report(analyze_rows(tmp_path))
 
     assert json.dumps(report) == json.dumps(
@@ -155,6 +155,74 @@ def test_report_shows_the_rounded_metrics_the_parts_and_the_data_quality(tmp_pat
             },
             "parts": {"total_parts": 3, "good_parts": 2, "defective_parts": 1},
             "data_quality": EXPECTED_SNAPSHOT["ingestion_audit"],
+            "machines": {
+                "MC-001": {
+                    "total_parts": 1,
+                    "good_parts": 1,
+                    "defective_parts": 0,
+                    "total_defects": 1,
+                    "average_cycle_time": 30.0,
+                    "products": {
+                        "PRD-001": {
+                            "good_parts": 1,
+                            "defective_parts": 0,
+                            "share_percentage": 100.0,
+                        },
+                    },
+                },
+                "MC-002": {
+                    "total_parts": 2,
+                    "good_parts": 1,
+                    "defective_parts": 1,
+                    "total_defects": 2,
+                    "average_cycle_time": 15.06,  # 30.125 / 2 = 15.0625
+                    "products": {
+                        "PRD-001": {
+                            "good_parts": 0,
+                            "defective_parts": 1,
+                            "share_percentage": 0.0,
+                        },
+                        "PRD-002": {
+                            "good_parts": 1,
+                            "defective_parts": 0,
+                            "share_percentage": 100.0,
+                        },
+                    },
+                },
+            },
+            "products": {
+                "PRD-001": {
+                    "total_parts": 2,
+                    "good_parts": 1,
+                    "defective_parts": 1,
+                    "total_defects": 3,
+                    "machines": {
+                        "MC-001": {
+                            "good_parts": 1,
+                            "defective_parts": 0,
+                            "share_percentage": 100.0,
+                        },
+                        "MC-002": {
+                            "good_parts": 0,
+                            "defective_parts": 1,
+                            "share_percentage": 0.0,
+                        },
+                    },
+                },
+                "PRD-002": {
+                    "total_parts": 1,
+                    "good_parts": 1,
+                    "defective_parts": 0,
+                    "total_defects": 0,
+                    "machines": {
+                        "MC-002": {
+                            "good_parts": 1,
+                            "defective_parts": 0,
+                            "share_percentage": 100.0,
+                        },
+                    },
+                },
+            },
         }
     )
 
