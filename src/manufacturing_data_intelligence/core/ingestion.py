@@ -40,21 +40,21 @@ def analyze_file(
     for row_number, row in enumerate(read_rows(file, file_name), start=1):
         event_or_errors = parse_cycle_event(row, rules)
         if isinstance(event_or_errors, CycleEvent):
-            key = duplicate_key(event_or_errors, rules)
-            if key in seen_keys:
-                event_or_errors = [duplicate_error(row, rules)]
-            seen_keys.add(key)
-
-        if isinstance(event_or_errors, CycleEvent):
             event = event_or_errors
-            snapshot.record_cycle(event)
-            pairs.add((event.machine_id, event.product_id))
-            if max_pairs is not None and len(pairs) > max_pairs:
-                raise TooManyPairsError(max_pairs)
+            key = duplicate_key(event, rules)
+            if key not in seen_keys:
+                seen_keys.add(key)
+                snapshot.record_cycle(event)
+                pairs.add((event.machine_id, event.product_id))
+                if max_pairs is not None and len(pairs) > max_pairs:
+                    raise TooManyPairsError(max_pairs)
+                continue
+            errors = [duplicate_error(row, rules)]
         else:
             errors = event_or_errors
-            snapshot.record_invalid_row(InvalidRow(row_number, tuple(errors)))
-            field_errors += len(errors)
-            if max_field_errors is not None and field_errors > max_field_errors:
-                raise TooManyErrorsError(max_field_errors)
+
+        snapshot.record_invalid_row(InvalidRow(row_number, tuple(errors)))
+        field_errors += len(errors)
+        if max_field_errors is not None and field_errors > max_field_errors:
+            raise TooManyErrorsError(max_field_errors)
     return snapshot

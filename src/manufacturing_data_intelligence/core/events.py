@@ -40,7 +40,3 @@ class CycleEvent:
     @property
     def is_good_part(self) -> bool:
         return self.production_status is ProductionStatus.COMPLETED and self.defect_count == 0
-
-    @property
-    def is_defective_part(self) -> bool:
-        return self.is_part and not self.is_good_part

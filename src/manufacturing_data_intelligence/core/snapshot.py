@@ -38,6 +38,7 @@ class BatchMetadata:
 class IngestionAudit:
     valid_records: int = 0
     invalid_records: int = 0
+    # Every code starts at 0, so that a code without errors is still listed.
     errors_by_code: dict[DataErrorCode, int] = field(
         default_factory=lambda: dict.fromkeys(DataErrorCode, 0)
     )
@@ -79,12 +80,12 @@ class ProductOutput:
         """Derived, so it can't disagree with the two counts behind it."""
         return self.good_parts + self.defective_parts
 
-    def record_cycle(self, event: CycleEvent) -> None:
+    def record_part(self, event: CycleEvent) -> None:
+        """Count a part once: it is good, or else it is defective."""
         if event.is_good_part:
             self.good_parts += 1
-        elif event.is_defective_part:
+        else:
             self.defective_parts += 1
-        self.total_defects += event.defect_count
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -113,11 +114,12 @@ class Machine:
 
     def record_cycle(self, event: CycleEvent) -> None:
         self.total_records += 1
+        output = self.outputs_by_product.setdefault(event.product_id, ProductOutput())
+        output.total_defects += event.defect_count
         if event.is_part:
             self.cycle_time_sum += event.cycle_time
             self.cycle_time_count += 1
-        output = self.outputs_by_product.setdefault(event.product_id, ProductOutput())
-        output.record_cycle(event)
+            output.record_part(event)
 
     def to_dict(self) -> dict[str, Any]:
         return {
