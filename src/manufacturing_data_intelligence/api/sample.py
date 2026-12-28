@@ -1,21 +1,13 @@
-"""The built-in sample Analysis, which works without a file or a database.
-
-`sample_snapshot.json` is a link to `output/snapshot.json`, so the repository has only one copy.
-Building the package replaces the link with the file, because an installed copy has no `output/`.
-"""
+"""The built-in sample Analysis, which works without a file or a database."""
 
 import json
-from importlib.resources import files
+from pathlib import Path
 
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 SAMPLE_ID = "sample"
+# The project's own saved results, so that the API and the web page show the same sample.
+SAMPLE_FILE = Path(__file__).parents[3] / "output" / "snapshot.json"
 
-
-def _load_sample() -> PlantSnapshot:
-    saved = files("manufacturing_data_intelligence.api").joinpath("sample_snapshot.json")
-    return PlantSnapshot.from_dict(json.loads(saved.read_text(encoding="utf-8")))
-
-
-# Loaded once at startup, so a package built without the file fails there and not on a request.
-SAMPLE_SNAPSHOT = _load_sample()
+# Loaded once at startup, so a missing file is noticed there and not on a request.
+SAMPLE_SNAPSHOT = PlantSnapshot.from_dict(json.loads(SAMPLE_FILE.read_text(encoding="utf-8")))

@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # NoDecode stops pydantic-settings from expecting JSON, so the validator gets the plain text.
     allowed_origins: Annotated[list[str], NoDecode] = []
 
+    # The version of the code. The container image sets it.
+    commit: str = "unknown"
+
     # Without one, Analyses are kept in memory, so the API also runs without a database.
     # SecretStr shows as stars, so the text can't end up in a log by accident.
     database_connection_string: SecretStr = SecretStr("")
