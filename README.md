@@ -131,6 +131,12 @@ uv run python -m http.server 8080 --bind 127.0.0.1 --directory _site
 
 Go to <http://127.0.0.1:8080> and choose **Try sample data**. After changing the page or the sample results, run the first command again and reload.
 
+To upload files from this copy, also start the API in a second terminal, and let the page call it:
+
+```sh
+ALLOWED_ORIGINS=http://127.0.0.1:8080 uv run uvicorn --factory manufacturing_data_intelligence.api.app:create_app
+```
+
 ### Use the API
 
 The API is online at <https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs>. To start it on your own computer instead:
@@ -230,15 +236,15 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 290 Python tests and 24 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 332 Python tests and 34 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
 | Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 79 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, errors share one format, and the documented examples are real answers. |
+| API | 121 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
-| Page | 24 | Figures, breakdowns and Invalid Rows are turned into the right text, and no sample name is written into the page's code. |
+| Page | 34 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
 
 The expected sample figures were calculated separately from the project's code. Another test checks that the saved files in `output/` are up to date.
 
@@ -251,13 +257,21 @@ uv run ruff format --check
 uv run mypy
 ```
 
+Of the API tests, 29 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+
+```sh
+docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest
+export TEST_SQL_SERVER='Server=127.0.0.1,14333;UID=sa;PWD=Only-For-Tests-1;Encrypt=yes;TrustServerCertificate=yes'
+uv run pytest
+```
+
 Run the page's tests, which need [Node.js](https://nodejs.org/) 22 or later:
 
 ```sh
 node --test tests/web/*.test.js
 ```
 
-GitHub Actions runs all of these on every pull request and on every change to `main`. The page is only published if they pass.
+GitHub Actions runs all of these on every pull request and on every change to `main`, and checks that the API's container image starts and answers. The page and the API are only updated if everything passes.
 
 **Not tested:**
 
@@ -274,6 +288,7 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 - **Limits can only be changed in code.** They are in `ValidationRules`; neither the command nor the API has an option for them.
 - **Average Cycle Time has no unit**, because the source file doesn't give one.
 - **The first upload after a quiet period is slow.** The API and its free database stop when nobody uses them, and need about a minute to start again.
+- **The free database has a monthly limit.** If it is used up, uploads stop working until the next month. The sample still works.
 - **Uploads are deleted after seven days**, the next time somebody uploads a file.
 - **Files are analyzed during the upload.** Files much larger than 10 MB would need a queue and background workers.
 

@@ -15,8 +15,8 @@
 
 1. A pull request runs every check: code style, types, Python tests, page tests and the database tests against a real SQL Server.
 2. After a merge into `main`, the same checks run again.
-3. If they pass, the pipeline publishes the page, builds the API image and updates the app on Azure.
-4. The pipeline then calls `/health` to check that the API answers.
+3. If they pass, the pipeline publishes the page, builds the API image, checks that it works and updates the app on Azure.
+4. The pipeline then waits until `/health` reports the new version, because the old one can still answer while the new one starts.
 
 If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running.
 
@@ -31,8 +31,9 @@ These steps are done once, by hand.
 
 1. Create the table with [`create_analysis_snapshots.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/create_analysis_snapshots.sql). It is safe to run twice and changes no other table.
 2. Give the API access with [`grant_api_access.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/grant_api_access.sql), after writing the name of its identity in the file.
-3. Let the pipeline's identity trust this repository's `production` environment.
-4. Look at what the Bicep files in [`infra/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/tree/main/infra) would change with `az deployment group what-if`, and then apply them.
+3. Let the pipeline's identity trust this repository's `production` environment, and save its IDs there as the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. Only `main` may use that environment.
+4. After the first image is pushed, make its package public, so that Azure can download it.
+5. Look at what [`main.bicep`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/main.bicep) would change with `az deployment group what-if`, and then apply it. The command is at the top of the file.
 
 ## Settings of the API
 
@@ -53,4 +54,4 @@ The sample on the page needs neither of them, so it is always available.
 
 - **More visitors:** Azure adds copies of the API, up to three. They share the database, so any copy can answer for any Analysis.
 - **Much larger files:** they would need a queue and background workers, because a file is analyzed during its request.
-- **A busier database:** the free tier has one core and a monthly limit. A paid tier needs no change in the code.
+- **A busier database:** the free tier has one core and a monthly limit. When the limit is used up, uploads stop working until the next month. A paid tier needs no change in the code.
