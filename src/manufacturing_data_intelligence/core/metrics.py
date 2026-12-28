@@ -1,6 +1,5 @@
 """Production figures, each calculated from a Plant Snapshot by one small function."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
@@ -63,14 +62,14 @@ def average_cycle_time(snapshot: PlantSnapshot, machine_id: str | None = None) -
         machines = list(snapshot.machines.values())
     else:
         machines = [snapshot.machines[machine_id]]
-    count = sum(machine.cycle_time_count for machine in machines)
+    count = sum([machine.cycle_time_count for machine in machines])
     if count == 0:
         return None
-    return sum(machine.cycle_time_sum for machine in machines) / count
+    return sum([machine.cycle_time_sum for machine in machines]) / count
 
 
 def total_defects(snapshot: PlantSnapshot) -> int:
-    return sum(machine.total_defects for machine in snapshot.machines.values())
+    return sum([machine.total_defects for machine in snapshot.machines.values()])
 
 
 def production_count_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
@@ -102,19 +101,31 @@ def total_defects_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
 
 def production_count_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
     """Count Good Parts only. Products that had none are listed with zero."""
-    return _add_up(_outputs_by_product(snapshot), lambda output: output.good_parts)
+    return {
+        product_id: sum([output.good_parts for output in outputs.values()])
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
 
 
 def total_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return _add_up(_outputs_by_product(snapshot), lambda output: output.total_parts)
+    return {
+        product_id: sum([output.total_parts for output in outputs.values()])
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
 
 
 def defective_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return _add_up(_outputs_by_product(snapshot), lambda output: output.defective_parts)
+    return {
+        product_id: sum([output.defective_parts for output in outputs.values()])
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
 
 
 def total_defects_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return _add_up(_outputs_by_product(snapshot), lambda output: output.total_defects)
+    return {
+        product_id: sum([output.total_defects for output in outputs.values()])
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
 
 
 def machine_to_product_distribution(
@@ -136,30 +147,20 @@ def product_to_machine_distribution(
 
 
 def total_parts(snapshot: PlantSnapshot) -> int:
-    return sum(machine.total_parts for machine in snapshot.machines.values())
+    return sum([machine.total_parts for machine in snapshot.machines.values()])
 
 
 def good_parts(snapshot: PlantSnapshot) -> int:
-    return sum(machine.good_parts for machine in snapshot.machines.values())
+    return sum([machine.good_parts for machine in snapshot.machines.values()])
 
 
 def defective_parts(snapshot: PlantSnapshot) -> int:
-    return sum(machine.defective_parts for machine in snapshot.machines.values())
-
-
-def _add_up(
-    outputs_by_id: dict[str, dict[str, ProductOutput]], count: Callable[[ProductOutput], int]
-) -> dict[str, int]:
-    """Add up one count, such as the Good Parts, for every Product."""
-    return {
-        output_id: sum(count(output) for output in outputs.values())
-        for output_id, outputs in outputs_by_id.items()
-    }
+    return sum([machine.defective_parts for machine in snapshot.machines.values()])
 
 
 def _production_shares(outputs: dict[str, ProductOutput]) -> dict[str, ProductionShare]:
     """Without any Good Parts to share out, every share is zero, like the Error Rate."""
-    all_good_parts = sum(output.good_parts for output in outputs.values())
+    all_good_parts = sum([output.good_parts for output in outputs.values()])
     return {
         output_id: ProductionShare(
             good_parts=output.good_parts,
