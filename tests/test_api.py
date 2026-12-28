@@ -1,18 +1,21 @@
 """Requests go in; responses come out."""
 
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
 
 from manufacturing_data_intelligence.api.app import create_app
+from manufacturing_data_intelligence.api.dependencies import find_snapshot
 from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.settings import Settings
+from manufacturing_data_intelligence.core.events import CycleEvent, ProductionStatus
 from manufacturing_data_intelligence.core.ingestion import analyze_csv
 from manufacturing_data_intelligence.core.report import build_results_report
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 
@@ -25,6 +28,24 @@ def client() -> TestClient:
 @pytest.fixture
 def sample() -> PlantSnapshot:
     return SAMPLE_SNAPSHOT
+
+
+def snapshot_with(machine_id: str, product_id: str) -> PlantSnapshot:
+    """Build an Analysis with one Good Part, made by the given Machine and Product."""
+    moment = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    snapshot = PlantSnapshot(BatchMetadata("production.csv", moment))
+    snapshot.record_cycle(
+        CycleEvent(
+            timestamp=moment,
+            machine_id=machine_id,
+            product_id=product_id,
+            cycle_time=10.0,
+            production_status=ProductionStatus.COMPLETED,
+            defect_count=0,
+            temperature=40.0,
+        )
+    )
+    return snapshot
 
 
 def test_health_reports_that_the_api_is_running(client: TestClient) -> None:
@@ -123,3 +144,86 @@ def test_unknown_analysis_is_not_found(client: TestClient) -> None:
         "code": "analysis_not_found",
         "message": "There is no Analysis with the ID 'other'",
     }
+
+
+@pytest.mark.parametrize("section", ["machines", "products"])
+def test_machines_and_products_match_the_summary(client: TestClient, section: str) -> None:
+    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
+
+    response = client.get(f"/api/v1/analyses/sample/{section}")
+
+    assert response.status_code == 200
+    assert response.json() == summary[section]
+
+
+def test_single_machine_can_be_read(client: TestClient) -> None:
+    machine = client.get("/api/v1/analyses/sample/machines/MC-008").json()
+
+    assert machine["total_parts"] == 300
+    assert machine["good_parts"] == 277
+    assert machine["defective_parts"] == 23
+    assert machine["total_defects"] == 33
+    assert machine["average_cycle_time"] == 69.32
+    assert machine["products"]["PRD-001"] == {
+        "good_parts": 61,
+        "defective_parts": 1,
+        "share_percentage": 22.02,
+    }
+
+
+def test_single_product_can_be_read(client: TestClient) -> None:
+    product = client.get("/api/v1/analyses/sample/products/PRD-001").json()
+
+    assert product["total_parts"] == 472
+    assert product["good_parts"] == 429
+    assert product["defective_parts"] == 43
+    assert product["total_defects"] == 70
+    assert product["machines"]["MC-008"] == {
+        "good_parts": 61,
+        "defective_parts": 1,
+        "share_percentage": 14.22,
+    }
+
+
+@pytest.mark.parametrize(
+    ("address", "code", "message"),
+    [
+        ("machines/MC-999", "machine_not_found", "This Analysis has no Machine 'MC-999'"),
+        ("products/PRD-999", "product_not_found", "This Analysis has no Product 'PRD-999'"),
+    ],
+)
+def test_unknown_machine_or_product_is_not_found(
+    client: TestClient, address: str, code: str, message: str
+) -> None:
+    response = client.get(f"/api/v1/analyses/sample/{address}")
+
+    assert response.status_code == 404
+    assert response.json() == {"code": code, "message": message}
+
+
+@pytest.mark.parametrize(
+    "awkward_id", ["Line 1", "Línea/Ñ 2", "A//B", "/A", "A/", "50%", "a?b#c", "+1"]
+)
+def test_ids_with_special_characters_can_be_read(awkward_id: str) -> None:
+    app = create_app(Settings(allowed_origins=[]))
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with(awkward_id, awkward_id)
+    client = TestClient(app)
+    encoded_id = quote(awkward_id, safe="")
+
+    machine = client.get(f"/api/v1/analyses/any/machines/{encoded_id}")
+    product = client.get(f"/api/v1/analyses/any/products/{encoded_id}")
+
+    assert machine.status_code == 200
+    assert list(machine.json()["products"]) == [awkward_id]
+    assert product.status_code == 200
+    assert list(product.json()["machines"]) == [awkward_id]
+
+
+def test_id_with_a_slash_can_also_be_written_as_it_is() -> None:
+    app = create_app(Settings(allowed_origins=[]))
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with("Hall 1/Press", "PRD-001")
+
+    response = TestClient(app).get("/api/v1/analyses/any/machines/Hall 1/Press")
+
+    assert response.status_code == 200
+    assert list(response.json()["products"]) == ["PRD-001"]
