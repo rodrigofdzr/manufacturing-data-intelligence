@@ -198,6 +198,28 @@ def test_row_lists_the_first_problem_of_every_field_with_its_original_value(
     assert metrics.error_rate_percentage(snapshot) == 100.0
 
 
+def test_every_error_type_is_counted_even_at_zero(tmp_path: Path) -> None:
+    clean = analyze(tmp_path, {})
+    broken = analyze(tmp_path, {"Cycle Time": "", "Temperature": ""}, {"Defect Count": "x"})
+
+    assert metrics.errors_by_code(clean) == {
+        "missing_value": 0,
+        "invalid_format": 0,
+        "out_of_range": 0,
+        "unknown_value": 0,
+        "duplicate_record": 0,
+    }
+    assert metrics.errors_by_code(broken) == {
+        "missing_value": 2,
+        "invalid_format": 1,
+        "out_of_range": 0,
+        "unknown_value": 0,
+        "duplicate_record": 0,
+    }
+    assert metrics.valid_records(broken) == 0
+    assert metrics.invalid_records(broken) == 2
+
+
 def test_values_are_trimmed(tmp_path: Path) -> None:
     padded = {column: f"  {value}\t" for column, value in VALID_ROW.items()}
 

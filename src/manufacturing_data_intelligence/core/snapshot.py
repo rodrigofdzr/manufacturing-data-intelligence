@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Self
 
-from manufacturing_data_intelligence.core.data_errors import InvalidRow
+from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
 from manufacturing_data_intelligence.core.events import CycleEvent
 
 
@@ -38,11 +38,21 @@ class BatchMetadata:
 class IngestionAudit:
     valid_records: int = 0
     invalid_records: int = 0
+    errors_by_code: dict[DataErrorCode, int] = field(
+        default_factory=lambda: dict.fromkeys(DataErrorCode, 0)
+    )
+
+    def record_invalid_row(self, row: InvalidRow) -> None:
+        """Count the row once, but each of its errors separately."""
+        self.invalid_records += 1
+        for error in row.errors:
+            self.errors_by_code[error.code] += 1
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "valid_records": self.valid_records,
             "invalid_records": self.invalid_records,
+            "errors_by_code": {code.value: self.errors_by_code[code] for code in DataErrorCode},
         }
 
     @classmethod
@@ -50,6 +60,9 @@ class IngestionAudit:
         return cls(
             valid_records=data["valid_records"],
             invalid_records=data["invalid_records"],
+            errors_by_code={
+                DataErrorCode(code): count for code, count in data["errors_by_code"].items()
+            },
         )
 
 
@@ -145,7 +158,7 @@ class PlantSnapshot:
         machine.record_cycle(event)
 
     def record_invalid_row(self, row: InvalidRow) -> None:
-        self.ingestion_audit.invalid_records += 1
+        self.ingestion_audit.record_invalid_row(row)
         self.invalid_rows.append(row)
 
     def to_dict(self) -> dict[str, Any]:
@@ -156,6 +169,7 @@ class PlantSnapshot:
                 machine_id: machine.to_dict()
                 for machine_id, machine in sorted(self.machines.items())
             },
+            "invalid_rows": [row.to_dict() for row in self.invalid_rows],
         }
 
     @classmethod
@@ -167,4 +181,5 @@ class PlantSnapshot:
                 machine_id: Machine.from_dict(machine_id, machine)
                 for machine_id, machine in data["machines"].items()
             },
+            invalid_rows=[InvalidRow.from_dict(row) for row in data["invalid_rows"]],
         )

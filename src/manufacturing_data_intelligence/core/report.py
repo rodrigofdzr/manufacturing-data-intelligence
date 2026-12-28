@@ -24,4 +24,9 @@ def build_results_report(snapshot: PlantSnapshot) -> dict[str, Any]:
             "good_parts": metrics.good_parts(snapshot),
             "defective_parts": metrics.defective_parts(snapshot),
         },
+        "data_quality": {
+            "valid_records": metrics.valid_records(snapshot),
+            "invalid_records": metrics.invalid_records(snapshot),
+            "errors_by_code": metrics.errors_by_code(snapshot),
+        },
     }

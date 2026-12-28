@@ -54,6 +54,7 @@ def _print_report(report: dict[str, Any]) -> None:
     parts = report["parts"]
     average = metrics["average_cycle_time"]
     print(f"Total records:        {metrics['total_records']}")
+    print(f"Invalid rows:         {report['data_quality']['invalid_records']}")
     print(f"Average cycle time:   {'none' if average is None else f'{average:.2f}'}")
     print(f"Total defects:        {metrics['total_defects']}")
     print(f"Error rate:           {metrics['error_rate_percentage']:.2f}%")

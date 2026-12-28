@@ -11,6 +11,7 @@ Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temper
 2026-01-01 08:01:00,MC-001,PRD-001,20.5,Completed,2,40.0
 2026-01-01 08:02:00,MC-002,PRD-001,30.0,Completed,0,40.0
 2026-01-01 08:03:00,MC-002,PRD-001,99.0,Downtime,0,40.0
+2026-01-01 08:04:00,MC-002,PRD-001,,Completed,0,
 """
 
 
@@ -27,11 +28,12 @@ def test_analyze_writes_both_files_and_prints_the_main_metrics(tmp_path: Path) -
     result = run_mdi("analyze", source, "--output-dir", output)
 
     assert (result.returncode, result.stderr) == (0, "")
-    assert result.stdout.splitlines()[:9] == [
-        "Total records:        4",
+    assert result.stdout.splitlines()[:10] == [
+        "Total records:        5",
+        "Invalid rows:         1",
         "Average cycle time:   20.17",
         "Total defects:        2",
-        "Error rate:           0.00%",
+        "Error rate:           20.00%",
         "Production count by machine (good parts):",
         "  MC-001: 1",
         "  MC-002: 1",

@@ -19,6 +19,8 @@ ROWS = [
     "2026-01-01 08:01:00,MC-002,PRD-001,20.0,Rejected,2,40.0",
     "2026-01-01 08:02:00,MC-001,PRD-001,30.0,Completed,0,40.0",
     "2026-01-01 08:03:00,MC-001,PRD-001,99.0,Downtime,1,40.0",
+    "2026-01-01T08:03:00,MC-001,PRD-001,99.0,Downtime,1,40.0",
+    "2026-01-01 08:04:00,MC-001,,-5,Completed,0,",
 ]
 EXPECTED_SNAPSHOT = {
     "metadata": {
@@ -26,7 +28,17 @@ EXPECTED_SNAPSHOT = {
         "generated_at": "2026-01-01T12:00:00+00:00",
         "source_file": "production.csv",
     },
-    "ingestion_audit": {"valid_records": 4, "invalid_records": 0},
+    "ingestion_audit": {
+        "valid_records": 4,
+        "invalid_records": 2,
+        "errors_by_code": {
+            "missing_value": 2,
+            "invalid_format": 0,
+            "out_of_range": 1,
+            "unknown_value": 0,
+            "duplicate_record": 1,
+        },
+    },
     "machines": {
         "MC-001": {
             "total_records": 2,
@@ -61,6 +73,42 @@ EXPECTED_SNAPSHOT = {
             },
         },
     },
+    "invalid_rows": [
+        {
+            "row_number": 5,
+            "errors": [
+                {
+                    "field": None,
+                    "code": "duplicate_record",
+                    "raw_value": {"Timestamp": "2026-01-01T08:03:00", "Machine ID": "MC-001"},
+                    "message": "Duplicate of an earlier valid record",
+                },
+            ],
+        },
+        {
+            "row_number": 6,
+            "errors": [
+                {
+                    "field": "Product ID",
+                    "code": "missing_value",
+                    "raw_value": "",
+                    "message": "Must not be empty",
+                },
+                {
+                    "field": "Cycle Time",
+                    "code": "out_of_range",
+                    "raw_value": "-5",
+                    "message": "Must be >= 0",
+                },
+                {
+                    "field": "Temperature",
+                    "code": "missing_value",
+                    "raw_value": "",
+                    "message": "Must not be empty",
+                },
+            ],
+        },
+    ],
 }
 
 
@@ -85,20 +133,21 @@ def test_saved_snapshot_loads_without_losing_anything(tmp_path: Path) -> None:
     assert loaded == snapshot
 
 
-def test_report_shows_the_five_metrics_and_the_parts_rounded(tmp_path: Path) -> None:
+def test_report_shows_the_rounded_metrics_the_parts_and_the_data_quality(tmp_path: Path) -> None:
     report = build_results_report(analyze_rows(tmp_path))
 
     assert json.dumps(report) == json.dumps(
         {
             "metadata": EXPECTED_SNAPSHOT["metadata"],
             "metrics": {
-                "total_records": 4,
+                "total_records": 6,
                 "average_cycle_time": 20.04,  # 60.125 / 3 = 20.041666...
                 "total_defects": 3,
                 "production_count_by_machine": {"MC-001": 1, "MC-002": 1},
-                "error_rate_percentage": 0.0,
+                "error_rate_percentage": 33.33,
             },
             "parts": {"total_parts": 3, "good_parts": 2, "defective_parts": 1},
+            "data_quality": EXPECTED_SNAPSHOT["ingestion_audit"],
         }
     )
 

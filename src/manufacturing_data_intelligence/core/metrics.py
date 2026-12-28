@@ -2,19 +2,32 @@
 
 from collections.abc import Iterator
 
+from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, ProductOutput
 
 
 def total_records(snapshot: PlantSnapshot) -> int:
-    audit = snapshot.ingestion_audit
-    return audit.valid_records + audit.invalid_records
+    return valid_records(snapshot) + invalid_records(snapshot)
+
+
+def valid_records(snapshot: PlantSnapshot) -> int:
+    return snapshot.ingestion_audit.valid_records
+
+
+def invalid_records(snapshot: PlantSnapshot) -> int:
+    return snapshot.ingestion_audit.invalid_records
+
+
+def errors_by_code(snapshot: PlantSnapshot) -> dict[DataErrorCode, int]:
+    """Count errors, not rows: one Invalid Row can add several."""
+    return dict(snapshot.ingestion_audit.errors_by_code)
 
 
 def error_rate_percentage(snapshot: PlantSnapshot) -> float:
     records = total_records(snapshot)
     if records == 0:
         return 0.0
-    return snapshot.ingestion_audit.invalid_records / records * 100
+    return invalid_records(snapshot) / records * 100
 
 
 def average_cycle_time(snapshot: PlantSnapshot) -> float | None:
