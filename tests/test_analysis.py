@@ -34,6 +34,16 @@ def test_every_source_record_is_counted(tmp_path: Path) -> None:
     assert metrics.total_records(snapshot) == 3
 
 
+def test_each_machine_knows_its_own_id(tmp_path: Path) -> None:
+    snapshot = analyze(
+        tmp_path,
+        "2026-01-01 08:00:00,MC-001,PRD-001,10.0,Completed,0,40.0",
+        "2026-01-01 08:01:00,MC-002,PRD-001,20.0,Completed,0,40.0",
+    )
+
+    assert [machine.machine_id for machine in snapshot.machines.values()] == ["MC-001", "MC-002"]
+
+
 def test_production_count_includes_only_good_parts(tmp_path: Path) -> None:
     snapshot = analyze(
         tmp_path,

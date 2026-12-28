@@ -91,6 +91,7 @@ class ProductOutput:
 
 @dataclass
 class Machine:
+    machine_id: str
     total_records: int = 0
     cycle_time_sum: float = 0.0
     cycle_time_count: int = 0
@@ -116,8 +117,10 @@ class Machine:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Self:
+    def from_dict(cls, machine_id: str, data: dict[str, Any]) -> Self:
+        """Take the ID separately, because it is saved as the machine's key, not inside it."""
         return cls(
+            machine_id=machine_id,
             total_records=data["total_records"],
             cycle_time_sum=data["cycle_time_sum"],
             cycle_time_count=data["cycle_time_count"],
@@ -136,7 +139,8 @@ class PlantSnapshot:
 
     def record_cycle(self, event: CycleEvent) -> None:
         self.ingestion_audit.valid_records += 1
-        self.machines.setdefault(event.machine_id, Machine()).record_cycle(event)
+        machine = self.machines.setdefault(event.machine_id, Machine(event.machine_id))
+        machine.record_cycle(event)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -154,7 +158,7 @@ class PlantSnapshot:
             metadata=BatchMetadata.from_dict(data["metadata"]),
             ingestion_audit=IngestionAudit.from_dict(data["ingestion_audit"]),
             machines={
-                machine_id: Machine.from_dict(machine)
+                machine_id: Machine.from_dict(machine_id, machine)
                 for machine_id, machine in data["machines"].items()
             },
         )
