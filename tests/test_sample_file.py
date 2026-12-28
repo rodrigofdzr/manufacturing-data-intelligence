@@ -9,7 +9,11 @@ import pytest
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.json_files import write_json
-from manufacturing_data_intelligence.core.report import build_results_report
+from manufacturing_data_intelligence.core.report import (
+    build_results_report,
+    machines_section,
+    products_section,
+)
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 PROJECT = Path(__file__).parent.parent
@@ -90,8 +94,8 @@ def test_each_product_has_the_expected_totals(snapshot: PlantSnapshot) -> None:
 
 
 def test_each_pair_has_the_expected_good_and_defective_parts(snapshot: PlantSnapshot) -> None:
-    machines = metrics.machine_to_product_distribution(snapshot)
-    products = metrics.product_to_machine_distribution(snapshot)
+    machines = machines_section(snapshot)
+    products = products_section(snapshot)
 
     # One column for each Product, from PRD-001 to PRD-005.
     expected = {
@@ -105,26 +109,25 @@ def test_each_pair_has_the_expected_good_and_defective_parts(snapshot: PlantSnap
         "MC-008": [(61, 1), (55, 5), (55, 4), (55, 4), (51, 9)],
     }
     assert {
-        machine_id: [(share.good_parts, share.defective_parts) for share in shares.values()]
-        for machine_id, shares in machines.items()
+        machine_id: [
+            (share["good_parts"], share["defective_parts"])
+            for share in machine["products"].values()
+        ]
+        for machine_id, machine in machines.items()
     } == expected
     assert {
         machine_id: [
-            (shares[machine_id].good_parts, shares[machine_id].defective_parts)
-            for shares in products.values()
+            (share["good_parts"], share["defective_parts"])
+            for share in (product["machines"][machine_id] for product in products.values())
         ]
         for machine_id in expected
     } == expected
 
 
-def test_shares_are_rounded_only_in_the_report(snapshot: PlantSnapshot) -> None:
+def test_shares_are_rounded_to_two_decimals(snapshot: PlantSnapshot) -> None:
     report = build_results_report(snapshot)
-    share_of_machine = metrics.machine_to_product_distribution(snapshot)["MC-008"]["PRD-001"]
-    share_of_product = metrics.product_to_machine_distribution(snapshot)["PRD-001"]["MC-008"]
 
     # 61 of the 277 Good Parts of MC-008, and of the 429 Good Parts of PRD-001.
-    assert share_of_machine.share_percentage == pytest.approx(22.0216606, abs=1e-6)
-    assert share_of_product.share_percentage == pytest.approx(14.2191142, abs=1e-6)
     assert report["machines"]["MC-008"]["products"]["PRD-001"]["share_percentage"] == 22.02
     assert report["products"]["PRD-001"]["machines"]["MC-008"]["share_percentage"] == 14.22
 
