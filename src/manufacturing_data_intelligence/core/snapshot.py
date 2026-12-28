@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Self
 
+from manufacturing_data_intelligence.core.data_errors import InvalidRow
 from manufacturing_data_intelligence.core.events import CycleEvent
 
 
@@ -136,11 +137,16 @@ class PlantSnapshot:
     metadata: BatchMetadata
     ingestion_audit: IngestionAudit = field(default_factory=IngestionAudit)
     machines: dict[str, Machine] = field(default_factory=dict)
+    invalid_rows: list[InvalidRow] = field(default_factory=list)
 
     def record_cycle(self, event: CycleEvent) -> None:
         self.ingestion_audit.valid_records += 1
         machine = self.machines.setdefault(event.machine_id, Machine(event.machine_id))
         machine.record_cycle(event)
+
+    def record_invalid_row(self, row: InvalidRow) -> None:
+        self.ingestion_audit.invalid_records += 1
+        self.invalid_rows.append(row)
 
     def to_dict(self) -> dict[str, Any]:
         return {
