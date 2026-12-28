@@ -92,6 +92,17 @@ def test_allowed_addresses_are_read_from_a_comma_separated_variable(
     assert Settings().allowed_origins == ["https://page.example", "http://localhost:8080"]
 
 
+def test_connection_string_is_hidden_when_settings_are_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_CONNECTION_STRING", "Server=db;PWD=private")
+
+    settings = Settings()
+
+    assert settings.database_connection_string.get_secret_value() == "Server=db;PWD=private"
+    assert "private" not in f"{settings} {settings!r}"
+
+
 def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) -> None:
     response = client.get("/api/v1/analyses/sample/metadata")
 

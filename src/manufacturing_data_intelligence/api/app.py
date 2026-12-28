@@ -10,6 +10,7 @@ from manufacturing_data_intelligence.api.documentation import add_documentation_
 from manufacturing_data_intelligence.api.errors import register_error_handlers
 from manufacturing_data_intelligence.api.routers import analyses, health, uploads
 from manufacturing_data_intelligence.api.settings import Settings
+from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
 from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore, SnapshotStore
 from manufacturing_data_intelligence.api.upload_limits import refuse_large_requests
 
@@ -28,7 +29,7 @@ def create_app(settings: Settings | None = None, store: SnapshotStore | None = N
         redoc_url=None,
     )
     app.state.settings = settings
-    app.state.store = InMemorySnapshotStore() if store is None else store
+    app.state.store = store or _choose_store(settings)
     app.state.lookup_threads = CapacityLimiter(MAX_LOOKUPS_AT_ONCE)
     register_error_handlers(app)
     add_documentation_page(app)
@@ -45,3 +46,10 @@ def create_app(settings: Settings | None = None, store: SnapshotStore | None = N
         expose_headers=["Location"],
     )
     return app
+
+
+def _choose_store(settings: Settings) -> SnapshotStore:
+    """Only prepare the store. Connecting to the database would wake it up at every start."""
+    if settings.database_connection_string:
+        return SqlSnapshotStore(settings.database_connection_string)
+    return InMemorySnapshotStore()

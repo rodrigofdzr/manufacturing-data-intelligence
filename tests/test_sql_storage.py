@@ -21,6 +21,21 @@ pytestmark = pytest.mark.sql
 
 NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
 SNAPSHOT = PlantSnapshot(BatchMetadata("production.csv", NOW))
+ANALYSES = "/api/v1/analyses"
+UPLOAD = {"file": ("a.json", b"[]")}
+
+
+@pytest.mark.usefixtures("sql_store")
+def test_analysis_from_one_copy_of_the_api_can_be_read_from_another(
+    database: TemporaryDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    connection_string = database.api_connection_string.get_secret_value()
+    monkeypatch.setenv("DATABASE_CONNECTION_STRING", connection_string)
+
+    created = TestClient(create_app()).post(ANALYSES, files=UPLOAD)
+
+    assert created.status_code == 201
+    assert TestClient(create_app()).get(created.headers["location"]).status_code == 200
 
 
 def test_scripts_can_run_again_without_losing_anything(
@@ -73,10 +88,6 @@ def test_api_may_not_do_anything_it_does_not_need(
         mssql_python.connect(database.api_connection_string.get_secret_value()) as connection,
     ):
         connection.cursor().execute(statement)
-
-
-ANALYSES = "/api/v1/analyses"
-UPLOAD = {"file": ("a.json", b"[]")}
 
 
 def retry(times: int, wait: float) -> mssql_python.RetryPolicy:

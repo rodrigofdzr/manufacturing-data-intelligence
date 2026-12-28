@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from threading import Event
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -443,7 +444,7 @@ def test_waiting_lookups_do_not_hold_up_the_sample_or_the_documentation() -> Non
     ],
 )
 def test_file_over_a_limit_is_refused_and_not_saved(
-    limits: dict[str, int], code: str, message: str
+    limits: dict[str, Any], code: str, message: str
 ) -> None:
     client = TestClient(create_app(Settings(allowed_origins=[], **limits), BrokenStore()))
     rows = [

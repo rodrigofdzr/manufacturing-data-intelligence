@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import PositiveInt, field_validator
+from pydantic import PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -13,6 +13,10 @@ class Settings(BaseSettings):
 
     # NoDecode stops pydantic-settings from expecting JSON, so the validator gets the plain text.
     allowed_origins: Annotated[list[str], NoDecode] = []
+
+    # Without one, Analyses are kept in memory, so the API also runs without a database.
+    # SecretStr shows as stars, so the text can't end up in a log by accident.
+    database_connection_string: SecretStr = SecretStr("")
 
     # Every error of an uploaded file is saved and returned. Without a limit, a small file with
     # nothing but errors would need more memory than the API has.
