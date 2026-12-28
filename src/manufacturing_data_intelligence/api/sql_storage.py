@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from time import monotonic
+from uuid import UUID
 
 import mssql_python
 from pydantic import SecretStr
@@ -41,7 +42,7 @@ class SqlSnapshotStore:
         # An open connection stops the free database from pausing, which uses up its free hours.
         mssql_python.pooling(enabled=False)
 
-    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+    def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         new_row = {
             "id": analysis_id,
             "created_at": created_at,
@@ -58,7 +59,7 @@ class SqlSnapshotStore:
                 new_row,
             )
 
-    def find(self, analysis_id: str) -> PlantSnapshot | None:
+    def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         with self._database() as cursor:
             # As bytes, because the driver needs four times the size of a text to fetch it.
             cursor.execute(

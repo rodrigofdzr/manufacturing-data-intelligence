@@ -40,7 +40,7 @@ router = APIRouter(
             404,
             "Unknown Analysis, Machine or Product",
             "analysis_not_found",
-            "There is no Analysis with the ID 'other'",
+            "There is no Analysis with the ID '3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63'",
         ),
         **example_error(
             422,

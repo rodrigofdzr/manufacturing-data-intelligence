@@ -135,12 +135,12 @@ def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None
 
 
 def test_unknown_analysis_is_not_found(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/other/metadata")
+    response = client.get("/api/v1/analyses/3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63/metadata")
 
     assert response.status_code == 404
     assert response.json() == {
         "code": "analysis_not_found",
-        "message": "There is no Analysis with the ID 'other'",
+        "message": "There is no Analysis with the ID '3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63'",
     }
 
 

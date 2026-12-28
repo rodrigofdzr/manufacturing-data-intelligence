@@ -2,10 +2,11 @@
 
 import json
 from pathlib import Path
+from typing import Final
 
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
-SAMPLE_ID = "sample"
+SAMPLE_ID: Final = "sample"
 # The project's own saved results, so that the API and the web page show the same sample.
 SAMPLE_FILE = Path(__file__).parents[3] / "output" / "snapshot.json"
 

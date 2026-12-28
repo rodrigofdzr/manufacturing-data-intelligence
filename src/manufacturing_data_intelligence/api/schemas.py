@@ -1,6 +1,7 @@
 """The shape of every response, for checking and documenting them."""
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -125,7 +126,7 @@ class PlantSnapshot(CoreModel):
 
 
 class CreatedAnalysis(BaseModel):
-    analysis_id: str
+    analysis_id: UUID
     snapshot: PlantSnapshot
     report: ResultsReport
 

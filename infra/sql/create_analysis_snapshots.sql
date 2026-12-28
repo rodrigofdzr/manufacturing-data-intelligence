@@ -3,8 +3,7 @@
 
 IF OBJECT_ID(N'dbo.analysis_snapshots') IS NULL
     CREATE TABLE dbo.analysis_snapshots (
-        -- Binary, so that upper and lower case letters are different, as they are in memory.
-        id nvarchar(32) COLLATE Latin1_General_100_BIN2 NOT NULL,
+        id uniqueidentifier NOT NULL,
         created_at datetimeoffset(0) NOT NULL,
         -- Up to 255 characters, but SQL Server counts an emoji as two.
         source_file nvarchar(510) NOT NULL,
