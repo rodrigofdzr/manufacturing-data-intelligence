@@ -26,6 +26,14 @@ STORAGE_UNAVAILABLE = (
 )
 RETRY_AFTER_SECONDS = 60
 
+# The status and code for each reason to refuse a whole file. The error itself has the message.
+REFUSED_FILES: dict[type[Exception], tuple[int, str]] = {
+    UnsupportedFileTypeError: (415, "unsupported_file_type"),
+    UnusableFileError: (422, "unusable_file"),
+    TooManyErrorsError: (422, "too_many_errors"),
+    TooManyPairsError: (422, "too_many_pairs"),
+}
+
 
 class ApiError(Exception):
     """An error that the API answers on purpose, with its own code."""
@@ -42,21 +50,12 @@ def register_error_handlers(app: FastAPI) -> None:
     def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
         return error_response(error.status, error.code, error.message)
 
-    @app.exception_handler(UnsupportedFileTypeError)
-    def handle_unsupported_type(request: Request, error: UnsupportedFileTypeError) -> JSONResponse:
-        return error_response(415, "unsupported_file_type", str(error))
+    def handle_refused_file(request: Request, error: Exception) -> JSONResponse:
+        status, code = REFUSED_FILES[type(error)]
+        return error_response(status, code, str(error))
 
-    @app.exception_handler(UnusableFileError)
-    def handle_unusable_file(request: Request, error: UnusableFileError) -> JSONResponse:
-        return error_response(422, "unusable_file", str(error))
-
-    @app.exception_handler(TooManyErrorsError)
-    def handle_too_many_errors(request: Request, error: TooManyErrorsError) -> JSONResponse:
-        return error_response(422, "too_many_errors", str(error))
-
-    @app.exception_handler(TooManyPairsError)
-    def handle_too_many_pairs(request: Request, error: TooManyPairsError) -> JSONResponse:
-        return error_response(422, "too_many_pairs", str(error))
+    for error_type in REFUSED_FILES:
+        app.add_exception_handler(error_type, handle_refused_file)
 
     @app.exception_handler(StorageUnavailableError)
     def handle_unavailable_storage(

@@ -1,6 +1,6 @@
 """Production figures, each calculated from a Plant Snapshot by one small function."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
@@ -75,60 +75,36 @@ def total_defects(snapshot: PlantSnapshot) -> int:
 
 def production_count_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
     """Count Good Parts only. Machines that made none are listed with zero."""
-    return {
-        machine_id: sum(output.good_parts for output in outputs.values())
-        for machine_id, outputs in _outputs_by_machine(snapshot).items()
-    }
+    return _add_up(_outputs_by_machine(snapshot), lambda output: output.good_parts)
 
 
 def total_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        machine_id: sum(output.total_parts for output in outputs.values())
-        for machine_id, outputs in _outputs_by_machine(snapshot).items()
-    }
+    return _add_up(_outputs_by_machine(snapshot), lambda output: output.total_parts)
 
 
 def defective_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        machine_id: sum(output.defective_parts for output in outputs.values())
-        for machine_id, outputs in _outputs_by_machine(snapshot).items()
-    }
+    return _add_up(_outputs_by_machine(snapshot), lambda output: output.defective_parts)
 
 
 def total_defects_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        machine_id: sum(output.total_defects for output in outputs.values())
-        for machine_id, outputs in _outputs_by_machine(snapshot).items()
-    }
+    return _add_up(_outputs_by_machine(snapshot), lambda output: output.total_defects)
 
 
 def production_count_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
     """Count Good Parts only. Products that had none are listed with zero."""
-    return {
-        product_id: sum(output.good_parts for output in outputs.values())
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
+    return _add_up(_outputs_by_product(snapshot), lambda output: output.good_parts)
 
 
 def total_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum(output.total_parts for output in outputs.values())
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
+    return _add_up(_outputs_by_product(snapshot), lambda output: output.total_parts)
 
 
 def defective_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum(output.defective_parts for output in outputs.values())
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
+    return _add_up(_outputs_by_product(snapshot), lambda output: output.defective_parts)
 
 
 def total_defects_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
-    return {
-        product_id: sum(output.total_defects for output in outputs.values())
-        for product_id, outputs in _outputs_by_product(snapshot).items()
-    }
+    return _add_up(_outputs_by_product(snapshot), lambda output: output.total_defects)
 
 
 def machine_to_product_distribution(
@@ -164,6 +140,16 @@ def defective_parts(snapshot: PlantSnapshot) -> int:
 def _outputs(snapshot: PlantSnapshot) -> Iterator[ProductOutput]:
     for machine in snapshot.machines.values():
         yield from machine.outputs_by_product.values()
+
+
+def _add_up(
+    outputs_by_id: dict[str, dict[str, ProductOutput]], count: Callable[[ProductOutput], int]
+) -> dict[str, int]:
+    """Add up one count, such as the Good Parts, for every Machine or for every Product."""
+    return {
+        output_id: sum(count(output) for output in outputs.values())
+        for output_id, outputs in outputs_by_id.items()
+    }
 
 
 def _production_shares(outputs: dict[str, ProductOutput]) -> dict[str, ProductionShare]:
