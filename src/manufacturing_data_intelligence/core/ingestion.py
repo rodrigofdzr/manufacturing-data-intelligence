@@ -39,15 +39,14 @@ def analyze_file(
     field_errors = 0
     for row_number, row in enumerate(read_rows(file, file_name), start=1):
         event_or_errors = parse_cycle_event(row, rules)
-        if (
-            isinstance(event_or_errors, CycleEvent)
-            and duplicate_key(event_or_errors, rules) in seen_keys
-        ):
-            event_or_errors = [duplicate_error(row, rules)]
+        if isinstance(event_or_errors, CycleEvent):
+            key = duplicate_key(event_or_errors, rules)
+            if key in seen_keys:
+                event_or_errors = [duplicate_error(row, rules)]
+            seen_keys.add(key)
 
         if isinstance(event_or_errors, CycleEvent):
             event = event_or_errors
-            seen_keys.add(duplicate_key(event, rules))
             snapshot.record_cycle(event)
             pairs.add((event.machine_id, event.product_id))
             if max_pairs is not None and len(pairs) > max_pairs:

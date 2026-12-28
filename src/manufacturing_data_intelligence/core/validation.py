@@ -103,16 +103,11 @@ def _parse_timestamp(row: dict[str, Any], column: str) -> datetime | FieldError:
     text = _parse_text(row, column)
     if isinstance(text, FieldError):
         return text
-    error = FieldError(
-        column, DataErrorCode.INVALID_FORMAT, row[column], "Must be an ISO 8601 date and time"
-    )
-    # Python reads a date alone as midnight, and some timestamps in milliseconds as a date in 1767.
-    if "T" not in text and " " not in text:
-        return error
     try:
-        return datetime.fromisoformat(text)
+        return _to_timestamp(text)
     except ValueError:
-        return error
+        message = "Must be an ISO 8601 date and time"
+        return FieldError(column, DataErrorCode.INVALID_FORMAT, row[column], message)
 
 
 def _parse_status(row: dict[str, Any], column: str) -> ProductionStatus | FieldError:
@@ -132,16 +127,10 @@ def _parse_number(
     text = _parse_text(row, column)
     if isinstance(text, FieldError):
         return text
-    error = FieldError(column, DataErrorCode.INVALID_FORMAT, row[column], "Must be a number")
-    if _only_python_reads_as_number(text):
-        return error
     try:
-        number = float(text)
+        number = _to_float(text)
     except ValueError:
-        return error
-    # Python accepts `nan` and `inf`, but one of them would spoil every sum it is added to.
-    if not math.isfinite(number):
-        return error
+        return FieldError(column, DataErrorCode.INVALID_FORMAT, row[column], "Must be a number")
     if number < minimum:
         return FieldError(column, DataErrorCode.OUT_OF_RANGE, row[column], f"Must be >= {minimum}")
     if number > maximum:
@@ -153,13 +142,11 @@ def _parse_whole_number(row: dict[str, Any], column: str, minimum: int) -> int |
     text = _parse_text(row, column)
     if isinstance(text, FieldError):
         return text
-    error = FieldError(column, DataErrorCode.INVALID_FORMAT, row[column], "Must be a whole number")
-    if _only_python_reads_as_number(text):
-        return error
     try:
-        number = int(text)
+        number = _to_int(text)
     except ValueError:
-        return error
+        message = "Must be a whole number"
+        return FieldError(column, DataErrorCode.INVALID_FORMAT, row[column], message)
     if number < minimum:
         return FieldError(column, DataErrorCode.OUT_OF_RANGE, row[column], f"Must be >= {minimum}")
     if number > LARGEST_NUMBER:
@@ -168,6 +155,31 @@ def _parse_whole_number(row: dict[str, Any], column: str, minimum: int) -> int |
     return number
 
 
-def _only_python_reads_as_number(text: str) -> bool:
-    """Spot values such as `1_000`, which `int` and `float` accept but other tools don't."""
-    return "_" in text or not text.isascii()
+# Python accepts more than we do, so each function below raises ValueError for the rest too.
+
+
+def _to_timestamp(text: str) -> datetime:
+    # Python reads a date alone as midnight, and some timestamps in milliseconds as a date in 1767.
+    if "T" not in text and " " not in text:
+        raise ValueError(text)
+    return datetime.fromisoformat(text)
+
+
+def _to_float(text: str) -> float:
+    _check_plain_number(text)
+    number = float(text)
+    # One `nan` or `inf` would spoil every sum it is added to.
+    if not math.isfinite(number):
+        raise ValueError(text)
+    return number
+
+
+def _to_int(text: str) -> int:
+    _check_plain_number(text)
+    return int(text)
+
+
+def _check_plain_number(text: str) -> None:
+    """Refuse values such as `1_000`, which `int` and `float` accept but other tools don't."""
+    if "_" in text or not text.isascii():
+        raise ValueError(text)
