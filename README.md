@@ -19,30 +19,7 @@ This project does that work the same way every time. It answers two questions:
 
 ## 2. Solution architecture
 
-```mermaid
-flowchart TB
-    source["Source file<br/>CSV or JSON"] -->|"mdi command"| check
-
-    subgraph core["Core"]
-        check["Check every record"]
-        snapshot["Plant Snapshot<br/>exact counts and Invalid Rows"]
-        metrics["Metrics<br/>one small function per figure"]
-        report["Results Report<br/>rounded figures"]
-        check -->|"valid records are counted,<br/>Invalid Rows are listed"| snapshot
-        snapshot --> metrics --> report
-    end
-
-    snapshot --> snapshotFile[("snapshot.json")]
-    report --> resultsFile[("results.json")]
-
-    resultsFile --> analyst(["Analyst<br/>reads the files"])
-    resultsFile -->|"sample"| page["Web page"]
-    snapshotFile -->|"sample"| page
-    snapshotFile -->|"sample"| api["API, running the<br/>same core on uploads"]
-
-    page --> visitor(["Visitor"])
-    api <-->|"upload a file,<br/>read its figures"| integrator(["Other programs"])
-```
+![A production file goes through the REST API or the command line into the core, which counts valid rows, calculates the figures and saves the results. The web page shows the saved sample.](docs/images/architecture.svg)
 
 A file becomes figures in two steps. First, each valid record adds to the counts in a Plant Snapshot, and each Invalid Row is listed there with its errors. Then small functions calculate every figure from those counts.
 
@@ -58,7 +35,7 @@ The main design choices, each with its decision record:
 
 - **Save counts, calculate later.** A figure can't disagree with the counts behind it, and most new metrics don't need the source file again. ([Record 1](docs/adr/0001-counters-first-metrics-on-read.md))
 - **Machines are the center of the model.** Every record comes from a Machine, so counts are stored there. Product figures are added up from the Machines, so the two can't drift apart. ([Record 2](docs/adr/0002-machine-as-aggregate-root.md))
-- **Production Count means Good Parts.** Total Parts and Defective Parts are always reported next to it. ([Record 3](docs/adr/0003-production-count-means-good-parts.md))
+- **Production Count means Good Parts:** parts from a Completed cycle with no defects. Every other part is a Defective Part, so Total Parts = Production Count + Defective Parts. ([Record 3](docs/adr/0003-production-count-means-good-parts.md))
 - **One error excludes the whole row.** Every production figure then covers the same set of records. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
 - **One report format.** The results file and the API's summary have the same structure, and the page reads it without calculating metrics. ([Record 7](docs/adr/0007-one-report-format.md))
 
@@ -88,18 +65,6 @@ uv sync
 ```
 
 To check that it works, run `uv run mdi --help`.
-
-### On Windows
-
-The API's sample file is a symbolic link to `output/snapshot.json`, and Git on Windows may write a small text file in its place. The command still works, but the API doesn't start and its tests fail with a `JSONDecodeError`.
-
-To solve it, turn on Developer Mode in the Windows settings, so that Git is allowed to create links. Then run these commands in Git Bash, in the project folder:
-
-```sh
-git config core.symlinks true
-rm src/manufacturing_data_intelligence/api/sample_snapshot.json
-git checkout -- src/manufacturing_data_intelligence/api/sample_snapshot.json
-```
 
 ## 5. Run instructions
 
@@ -174,18 +139,23 @@ The answer has the new `analysis_id` and the Plant Snapshot. Use that ID in plac
 
 An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, has more than 20,000 errors, or has more than 10,000 different pairs of Machine and Product. The `MAX_FIELD_ERRORS` and `MAX_PAIRS` settings change the last two limits. The command has no such limits.
 
-These addresses come after `/api/v1/analyses/` and the ID:
+These are all the endpoints. Those with `{id}` work with the ID of an upload or with `sample`:
 
-| Address | Answer |
-| --- | --- |
-| `/metadata` | The source file's name and when it was analyzed |
-| `/metrics/summary` | The whole Results Report |
-| `/audit` | Valid and invalid records, and errors by type |
-| `/audit/invalid-rows` | The Invalid Rows, with `error_code`, `limit` and `offset` to filter and page |
-| `/machines`, `/machines/MC-001` | Every Machine, or one |
-| `/products`, `/products/PRD-001` | Every Product, or one |
+| Method | Endpoint | What it does |
+| --- | --- | --- |
+| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID and Plant Snapshot |
+| `GET` | `/api/v1/analyses/{id}/metadata` | The source file's name and when it was analyzed |
+| `GET` | `/api/v1/analyses/{id}/metrics/summary` | The whole Results Report |
+| `GET` | `/api/v1/analyses/{id}/audit` | Valid and invalid records, and errors by type |
+| `GET` | `/api/v1/analyses/{id}/audit/invalid-rows` | The Invalid Rows, with `error_code`, `limit` and `offset` to filter and page |
+| `GET` | `/api/v1/analyses/{id}/machines` | Every Machine |
+| `GET` | `/api/v1/analyses/{id}/machines/{machine_id}` | One Machine, such as `MC-001` |
+| `GET` | `/api/v1/analyses/{id}/products` | Every Product |
+| `GET` | `/api/v1/analyses/{id}/products/{product_id}` | One Product, such as `PRD-001` |
+| `GET` | `/health` | Whether the API is running |
+| `GET` | `/docs` | The interactive documentation |
 
-`/health` says whether the API is running. Every error has the same format: a `code` for programs and a `message` for people.
+Every error has the same format: a `code` for programs and a `message` for people.
 
 Web pages on other sites can't call the API unless you allow them. List their addresses, separated by commas, in the `ALLOWED_ORIGINS` environment variable or in a `.env` file.
 
@@ -193,34 +163,38 @@ Web pages on other sites can't call the API unless you allow them. List their ad
 
 These are the figures for [`data/sample_data.csv`](data/sample_data.csv). They are saved in [`output/results.json`](output/results.json), and the exact counts are in [`output/snapshot.json`](output/snapshot.json).
 
-| Figure | Value |
+### Main metrics
+
+| Metric | Result |
 | --- | --- |
 | Total records | 2,500 |
+| Average Cycle Time | 60.67 |
+| Total Defects | 382 |
+| Production Count by Machine | 2,136 in total, divided as below |
+| Error Rate | 0.72% |
+
+Average Cycle Time leaves out Downtime.
+
+| Machine | Production Count |
+| --- | --- |
+| MC-001 | 259 |
+| MC-002 | 271 |
+| MC-003 | 262 |
+| MC-004 | 265 |
+| MC-005 | 266 |
+| MC-006 | 257 |
+| MC-007 | 279 |
+| MC-008 | 277 |
+
+### Other figures
+
+| Figure | Value |
+| --- | --- |
 | Valid records | 2,482 |
 | Invalid Rows | 18 |
-| Error Rate | 0.72% |
-| Average Cycle Time, without Downtime | 60.67 |
-| Total Defects | 382 |
 | Total Parts | 2,369 |
-| Good Parts (Production Count) | 2,136 |
 | Defective Parts | 233 |
-
-**Production Count means Good Parts:** parts from a Completed cycle with no defects. If you expected every part made, use Total Parts.
-
-- Total Parts = Good Parts + Defective Parts: 2,369 = 2,136 + 233.
-- The other 113 valid records are Downtime, which makes no part.
-- A Defective Part counts once, however many defects it has. That is why 233 parts can have 382 defects.
-
-| Machine | Total Parts | Good Parts (Production Count) | Defective Parts |
-| --- | --- | --- | --- |
-| MC-001 | 288 | 259 | 29 |
-| MC-002 | 300 | 271 | 29 |
-| MC-003 | 291 | 262 | 29 |
-| MC-004 | 292 | 265 | 27 |
-| MC-005 | 297 | 266 | 31 |
-| MC-006 | 297 | 257 | 40 |
-| MC-007 | 304 | 279 | 25 |
-| MC-008 | 300 | 277 | 23 |
+| Downtime records | 113 |
 
 Each of the 18 Invalid Rows has one error:
 
@@ -268,7 +242,6 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 **Not tested:**
 
 - The page in Safari or Firefox, on a real phone, or with a real screen reader. It was only opened in Chrome on a Mac, and no automatic test uses a browser.
-- Anything on Windows. The automatic checks run on Linux.
 
 ## 8. Known limitations
 
@@ -291,21 +264,16 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 
 **Setup**
 
-- **Windows may need one extra step.** The API's sample file is a symbolic link, which Git on Windows may not create. [Installation](#on-windows) says how to solve it.
 - **The API's documentation page needs an internet connection**, because it loads Scalar from a public server. The API itself doesn't.
 
 ## 9. AI tools used and what each was for
 
-**Claude Code (Anthropic)** was used to:
+I used **Claude Code (Anthropic)** as a coding agent. I made most of the architecture decisions, and I reviewed and approved the output.
 
-- question and refine the design before any code was written
-- write the specification and divide it into tickets
-- write the code, the tests, the page and the documentation, in separate steps
-- calculate the expected sample figures with separate scripts, and compare them with the project's results
-- review each step
+The work was driven by a written specification:
 
-The project's author made the final design decisions, often by choosing between options that Claude Code suggested. Decisions that came from the author include the meaning of Production Count, Machines as the center of the model, looking up uploads by ID, and Azure SQL as the storage. The last one is only a decision; it is not built yet.
-
-[AUTHOR TO CONFIRM: any other AI tools used and what each was for, or that there were none.]
-
-[AUTHOR TO CONFIRM: what you reviewed, tested or wrote yourself.]
+1. **Design.** Claude Code questioned my design to find gaps before any code was written.
+2. **Specification.** The full spec is published as [issue #1](https://github.com/rodrigofdzr/manufacturing-data-intelligence/issues/1).
+3. **Tickets.** The spec was divided into [tickets](https://github.com/rodrigofdzr/manufacturing-data-intelligence/issues?q=is%3Aissue), each with its own acceptance criteria.
+4. **Build.** Coding agents worked on one ticket each. They wrote the tests, the code and the documentation.
+5. **Review.** Claude Code checked each ticket against its criteria before merging it.
