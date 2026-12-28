@@ -133,6 +133,12 @@ def test_saved_snapshot_loads_without_losing_anything(tmp_path: Path) -> None:
     assert loaded == snapshot
 
 
+def test_errors_of_an_invalid_row_cannot_be_changed(tmp_path: Path) -> None:
+    snapshot = analyze_rows(tmp_path)
+
+    assert all(isinstance(row.errors, tuple) for row in snapshot.invalid_rows)
+
+
 def test_report_shows_the_rounded_metrics_the_parts_and_the_data_quality(tmp_path: Path) -> None:
     report = build_results_report(analyze_rows(tmp_path))
 

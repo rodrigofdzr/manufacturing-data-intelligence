@@ -41,7 +41,7 @@ class FieldError:
 @dataclass(frozen=True)
 class InvalidRow:
     row_number: int
-    errors: list[FieldError]
+    errors: tuple[FieldError, ...]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -53,5 +53,5 @@ class InvalidRow:
     def from_dict(cls, data: dict[str, Any]) -> Self:
         return cls(
             row_number=data["row_number"],
-            errors=[FieldError.from_dict(error) for error in data["errors"]],
+            errors=tuple(FieldError.from_dict(error) for error in data["errors"]),
         )

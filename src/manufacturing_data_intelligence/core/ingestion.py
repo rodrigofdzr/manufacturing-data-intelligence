@@ -24,11 +24,11 @@ def analyze_csv(
     for row_number, row in enumerate(read_csv(source), start=1):
         result = parse_cycle_event(row, rules)
         if not isinstance(result, CycleEvent):
-            snapshot.record_invalid_row(InvalidRow(row_number, result))
+            snapshot.record_invalid_row(InvalidRow(row_number, tuple(result)))
             continue
         key = duplicate_key(result, rules)
         if key in seen_keys:
-            snapshot.record_invalid_row(InvalidRow(row_number, [duplicate_error(row, rules)]))
+            snapshot.record_invalid_row(InvalidRow(row_number, (duplicate_error(row, rules),)))
             continue
         seen_keys.add(key)
         snapshot.record_cycle(result)
