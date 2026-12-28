@@ -301,11 +301,10 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 - question and refine the design before any code was written
 - write the specification and divide it into tickets
 - write the code, the tests, the page and the documentation, in separate steps
+- calculate the expected sample figures with separate scripts, and compare them with the project's results
 - review each step
 
-The project's author made the design decisions. Examples are the meaning of Production Count, Machines as the center of the model, looking up uploads by ID, and Azure SQL as the storage. The last one is only a decision; it is not built yet.
-
-The expected sample figures were calculated separately from the project's code and then compared with its results.
+The project's author made the final design decisions, often by choosing between options that Claude Code suggested. Decisions that came from the author include the meaning of Production Count, Machines as the center of the model, looking up uploads by ID, and Azure SQL as the storage. The last one is only a decision; it is not built yet.
 
 [AUTHOR TO CONFIRM: any other AI tools used and what each was for, or that there were none.]
 
