@@ -1,15 +1,30 @@
 """Requests go in; responses come out."""
 
+import json
+from datetime import datetime
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from manufacturing_data_intelligence.api.app import create_app
+from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.settings import Settings
+from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.report import build_results_report
+from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+
+SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 
 
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(create_app(Settings(allowed_origins=[])))
+
+
+@pytest.fixture
+def sample() -> PlantSnapshot:
+    return SAMPLE_SNAPSHOT
 
 
 def test_health_reports_that_the_api_is_running(client: TestClient) -> None:
@@ -62,3 +77,49 @@ def test_allowed_addresses_are_read_from_a_comma_separated_variable(
     monkeypatch.setenv("ALLOWED_ORIGINS", "https://page.example, http://localhost:8080,")
 
     assert Settings().allowed_origins == ["https://page.example", "http://localhost:8080"]
+
+
+def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) -> None:
+    response = client.get("/api/v1/analyses/sample/metadata")
+
+    assert response.status_code == 200
+    metadata = response.json()
+    assert metadata["source_file"] == "sample_data.csv"
+    assert metadata["schema_version"] == "1.0"
+    assert datetime.fromisoformat(metadata["generated_at"]).tzinfo is not None
+
+
+def test_summary_has_the_expected_sample_figures(client: TestClient) -> None:
+    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
+
+    assert summary["metrics"]["total_records"] == 2500
+    assert summary["metrics"]["average_cycle_time"] == 60.67
+    assert summary["metrics"]["total_defects"] == 382
+    assert summary["metrics"]["error_rate_percentage"] == 0.72
+    assert summary["parts"] == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+
+
+def test_summary_is_exactly_the_results_report(client: TestClient, sample: PlantSnapshot) -> None:
+    response = client.get("/api/v1/analyses/sample/metrics/summary")
+
+    # Comparing text also compares the order of the keys and how numbers and dates are written.
+    assert json.dumps(response.json()) == json.dumps(build_results_report(sample))
+
+
+def test_built_in_sample_matches_the_sample_file(sample: PlantSnapshot) -> None:
+    analyzed = analyze_csv(SAMPLE_FILE, sample.metadata.generated_at)
+
+    assert analyzed == sample, (
+        "The built-in sample is out of date. Analyze data/sample_data.csv again "
+        "and copy its snapshot.json to api/sample_snapshot.json."
+    )
+
+
+def test_unknown_analysis_is_not_found(client: TestClient) -> None:
+    response = client.get("/api/v1/analyses/other/metadata")
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "code": "analysis_not_found",
+        "message": "There is no Analysis with the ID 'other'",
+    }

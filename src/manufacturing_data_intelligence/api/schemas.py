@@ -1,6 +1,10 @@
 """The shape of every response, for checking and documenting them."""
 
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 
 
 class Health(BaseModel):
@@ -12,3 +16,74 @@ class ErrorResponse(BaseModel):
 
     code: str
     message: str
+
+
+class CoreModel(BaseModel):
+    """Describes something the core builds.
+
+    Extra fields are an error. Otherwise a figure added to the core but not here would be dropped
+    from the response without anyone noticing.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class Metadata(CoreModel):
+    schema_version: str
+    # Kept as text, so that it is written exactly as in the saved files.
+    generated_at: Annotated[str, Field(json_schema_extra={"format": "date-time"})]
+    source_file: str
+
+
+class Metrics(CoreModel):
+    total_records: int
+    average_cycle_time: float | None
+    total_defects: int
+    production_count_by_machine: dict[str, int]
+    error_rate_percentage: float
+
+
+class Parts(CoreModel):
+    total_parts: int
+    good_parts: int
+    defective_parts: int
+
+
+class DataQuality(CoreModel):
+    valid_records: int
+    invalid_records: int
+    errors_by_code: dict[DataErrorCode, int]
+
+
+class ProductionShare(CoreModel):
+    """One Machine and Product pair. The share is of the Good Parts of whichever lists it."""
+
+    good_parts: int
+    defective_parts: int
+    share_percentage: float
+
+
+class MachineFigures(CoreModel):
+    total_parts: int
+    good_parts: int
+    defective_parts: int
+    total_defects: int
+    average_cycle_time: float | None
+    products: dict[str, ProductionShare]
+
+
+class ProductFigures(CoreModel):
+    total_parts: int
+    good_parts: int
+    defective_parts: int
+    total_defects: int
+    machines: dict[str, ProductionShare]
+
+
+class ResultsReport(CoreModel):
+    metadata: Metadata
+    metrics: Metrics
+    parts: Parts
+    data_quality: DataQuality
+    machines: dict[str, MachineFigures]
+    products: dict[str, ProductFigures]

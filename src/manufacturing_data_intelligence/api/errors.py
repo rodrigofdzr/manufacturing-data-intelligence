@@ -10,7 +10,21 @@ from starlette.exceptions import HTTPException
 from manufacturing_data_intelligence.api.schemas import ErrorResponse
 
 
+class ApiError(Exception):
+    """An error that the API answers on purpose, with its own code."""
+
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
+        return _error_response(error.status, error.code, error.message)
+
     @app.exception_handler(HTTPException)
     def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:
         """Raised by the framework itself, for example for an unknown address."""
