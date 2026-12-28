@@ -115,7 +115,7 @@ def test_old_analyses_can_be_read_under_the_same_id_after_the_change(
     client = api_client(database)
     for old_id in OLD_IDS:
         for written in (old_id, str(UUID(old_id))):
-            found = client.get(f"{ANALYSES}/{written}/metadata")
+            found = client.get(f"/api/v1/metadata/{written}")
             assert found.status_code == 200
             assert found.json()["source_file"] == f"{old_id}.csv"
     # An upload also adds and deletes rows, so the API still has all its permissions.
@@ -228,7 +228,7 @@ def test_upload_waits_until_the_database_is_awake(
 
         # The driver is not written in Python. If it held on to Python's lock, these would stop.
         started = monotonic()
-        for address in ("/health", "/docs", f"{ANALYSES}/sample/metadata"):
+        for address in ("/health", "/docs", "/api/v1/metadata/sample"):
             assert client.get(address).status_code == 200
         assert monotonic() - started < 2
         assert not upload.done()

@@ -106,7 +106,7 @@ def test_connection_string_is_hidden_when_settings_are_shown(
 
 
 def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/metadata")
+    response = client.get("/api/v1/metadata/sample")
 
     assert response.status_code == 200
     metadata = response.json()
@@ -115,18 +115,37 @@ def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) ->
     assert datetime.fromisoformat(metadata["generated_at"]).tzinfo is not None
 
 
-def test_summary_has_the_expected_sample_figures(client: TestClient) -> None:
-    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
+def test_metrics_have_the_expected_sample_figures(client: TestClient) -> None:
+    response = client.get("/api/v1/metrics/sample")
 
-    assert summary["metrics"]["total_records"] == 2500
-    assert summary["metrics"]["average_cycle_time"] == 60.67
-    assert summary["metrics"]["total_defects"] == 382
-    assert summary["metrics"]["error_rate_percentage"] == 0.72
-    assert summary["parts"] == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+    assert response.status_code == 200
+    metrics = response.json()
+    assert metrics["total_records"] == 2500
+    assert metrics["average_cycle_time"] == 60.67
+    assert metrics["total_defects"] == 382
+    assert metrics["production_count_by_machine"]["MC-008"] == 277
+    assert metrics["error_rate_percentage"] == 0.72
 
 
-def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/metrics/summary")
+def test_parts_have_the_expected_sample_figures(client: TestClient) -> None:
+    response = client.get("/api/v1/parts/sample")
+
+    assert response.status_code == 200
+    assert response.json() == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+
+
+def test_summary_leaves_out_the_breakdowns_and_the_data_quality(client: TestClient) -> None:
+    response = client.get("/api/v1/summary/sample")
+
+    assert response.status_code == 200
+    summary = response.json()
+    assert list(summary) == ["metadata", "metrics", "parts"]
+    report = client.get("/api/v1/analyses/sample").json()
+    assert summary == {section: report[section] for section in summary}
+
+
+def test_analysis_is_exactly_the_saved_results_report(client: TestClient) -> None:
+    response = client.get("/api/v1/analyses/sample")
 
     # The page shows this file while the API is asleep, so the two must not differ in anything.
     # Comparing text also compares the order of the keys and how numbers and dates are written.
@@ -134,8 +153,18 @@ def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None
     assert json.dumps(response.json()) == json.dumps(saved)
 
 
+@pytest.mark.parametrize(
+    "old_address", ["metadata", "metrics/summary", "audit", "audit/invalid-rows"]
+)
+def test_replaced_addresses_are_gone(client: TestClient, old_address: str) -> None:
+    response = client.get(f"/api/v1/analyses/sample/{old_address}")
+
+    assert response.status_code == 404
+    assert response.json() == {"code": "not_found", "message": "Not Found"}
+
+
 def test_unknown_analysis_is_not_found(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63/metadata")
+    response = client.get("/api/v1/metadata/3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63")
 
     assert response.status_code == 404
     assert response.json() == {
@@ -145,13 +174,13 @@ def test_unknown_analysis_is_not_found(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("section", ["machines", "products"])
-def test_machines_and_products_match_the_summary(client: TestClient, section: str) -> None:
-    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
+def test_machines_and_products_match_the_report(client: TestClient, section: str) -> None:
+    report = client.get("/api/v1/analyses/sample").json()
 
     response = client.get(f"/api/v1/analyses/sample/{section}")
 
     assert response.status_code == 200
-    assert response.json() == summary[section]
+    assert response.json() == report[section]
 
 
 def test_single_machine_can_be_read(client: TestClient) -> None:
@@ -227,8 +256,8 @@ def test_id_with_a_slash_can_also_be_written_as_it_is() -> None:
     assert list(response.json()["products"]) == ["PRD-001"]
 
 
-def test_audit_counts_the_records_and_errors(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/audit")
+def test_audit_summary_counts_the_records_and_errors(client: TestClient) -> None:
+    response = client.get("/api/v1/audit/summary/sample")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -241,10 +270,11 @@ def test_audit_counts_the_records_and_errors(client: TestClient) -> None:
             "unknown_value": 0,
             "duplicate_record": 1,
         },
+        "error_rate_percentage": 0.72,
     }
 
 
-INVALID_ROWS = "/api/v1/analyses/sample/audit/invalid-rows"
+INVALID_ROWS = "/api/v1/audit/invalid-rows/sample"
 
 
 def test_invalid_rows_are_listed_with_their_errors(client: TestClient) -> None:
@@ -325,7 +355,7 @@ def test_unexpected_error_hides_its_details() -> None:
     # Otherwise the test client raises the error instead of showing the response.
     client = TestClient(app, raise_server_exceptions=False)
 
-    response = client.get("/api/v1/analyses/sample/audit")
+    response = client.get("/api/v1/audit/summary/sample")
 
     assert response.status_code == 500
     assert response.json() == {
@@ -369,7 +399,7 @@ def test_every_figure_documents_the_shared_error_format(client: TestClient) -> N
     document = client.get("/openapi.json").json()
 
     for path, operations in document["paths"].items():
-        if not path.startswith("/api/v1/analyses/"):
+        if not path.startswith("/api/v1/") or "get" not in operations:
             continue
         for status in ("404", "422", "503"):
             content = operations["get"]["responses"][status]["content"]["application/json"]
