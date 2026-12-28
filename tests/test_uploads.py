@@ -1,12 +1,14 @@
 """Uploading a file and looking up its figures, over HTTP."""
 
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
 from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,10 +22,11 @@ from manufacturing_data_intelligence.api.storage import (
     InMemorySnapshotStore,
     StorageUnavailableError,
 )
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
-ANALYSES = "/api/v1/analyses"
+API = "/api/v1"
+ANALYSES = f"{API}/analyses"
 
 SMALL_FILE = f"""{HEADER}
 2026-01-01 08:00:00,Press 1,PRD-001,10.0,Completed,0,40
@@ -50,30 +53,47 @@ def test_upload_returns_an_id_and_the_plant_snapshot(client: TestClient) -> None
     assert [row["row_number"] for row in snapshot["invalid_rows"]] == [3]
 
 
+def test_new_id_is_a_random_uuid_with_dashes(client: TestClient) -> None:
+    created = client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)}).json()
+
+    # The 4 means that it is random. A version 7 would show when the Analysis was created.
+    random_uuid = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+    assert re.fullmatch(random_uuid, created["analysis_id"])
+
+
 def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> None:
     created = client.post(ANALYSES, files={"file": ("sample_data.csv", SAMPLE_FILE.read_bytes())})
-    analysis = f"{ANALYSES}/{created.json()['analysis_id']}"
+    analysis_id = created.json()["analysis_id"]
 
-    metadata = client.get(f"{analysis}/metadata").json()
+    metadata = client.get(f"{API}/metadata/{analysis_id}").json()
     assert metadata == created.json()["snapshot"]["metadata"]
     # The same file as the built-in sample, so everything but the time must match it.
     for address in (
-        "audit",
-        "audit/invalid-rows",
-        "machines",
-        "machines/MC-008",
-        "products",
-        "products/PRD-001",
+        "metrics/{id}",
+        "parts/{id}",
+        "audit/summary/{id}",
+        "audit/invalid-rows/{id}",
+        "machines/{id}",
+        "machines/{id}/MC-008",
+        "machines/{id}/MC-008/products",
+        "machines/{id}/MC-008/products/PRD-001",
+        "products/{id}",
+        "products/{id}/PRD-001",
+        "products/{id}/PRD-001/machines",
     ):
-        uploaded = client.get(f"{analysis}/{address}")
+        uploaded = client.get(f"{API}/{address.format(id=analysis_id)}")
         assert uploaded.status_code == 200
-        assert uploaded.json() == client.get(f"{ANALYSES}/sample/{address}").json()
-    # The address in the header must work too, not only look right.
-    summary = client.get(created.headers["location"]).json()
-    assert summary == created.json()["report"]
+        assert uploaded.json() == client.get(f"{API}/{address.format(id='sample')}").json()
+    summary = client.get(f"{API}/summary/{analysis_id}").json()
     assert summary["metadata"] == metadata
-    assert summary["metrics"]["total_records"] == 2500
-    assert summary["metrics"]["average_cycle_time"] == 60.67
+    assert summary["parts"] == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+    # The address in the header must work too, not only look right.
+    assert created.headers["location"] == f"{ANALYSES}/{analysis_id}"
+    report = client.get(created.headers["location"]).json()
+    assert report == created.json()["report"]
+    assert report["metadata"] == metadata
+    assert report["metrics"]["total_records"] == 2500
+    assert report["metrics"]["average_cycle_time"] == 60.67
 
 
 def test_documented_upload_example_is_what_the_api_really_answers(client: TestClient) -> None:
@@ -200,7 +220,7 @@ def test_file_name_is_only_a_label(client: TestClient, sent_name: str, kept_name
     assert response.status_code == 201
     created = response.json()
     assert created["snapshot"]["metadata"]["source_file"] == kept_name
-    saved = client.get(f"{ANALYSES}/{created['analysis_id']}/metadata").json()
+    saved = client.get(f"{API}/metadata/{created['analysis_id']}").json()
     assert saved["source_file"] == kept_name
 
 
@@ -304,21 +324,23 @@ def test_page_may_upload_and_read_the_new_address() -> None:
 class BrokenStore:
     """Fails on every use, like a database that can't be reached."""
 
-    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+    def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         raise StorageUnavailableError
 
-    def find(self, analysis_id: str) -> PlantSnapshot | None:
+    def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         raise StorageUnavailableError
 
     def delete_created_before(self, moment: datetime) -> None:
         raise StorageUnavailableError
 
 
-@pytest.mark.parametrize("address", ["metadata", "metrics/summary", "audit/invalid-rows"])
+@pytest.mark.parametrize(
+    "address", ["analyses/sample", "metadata/sample", "audit/invalid-rows/sample"]
+)
 def test_sample_never_needs_storage(address: str) -> None:
     client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
 
-    assert client.get(f"{ANALYSES}/sample/{address}").status_code == 200
+    assert client.get(f"{API}/{address}").status_code == 200
 
 
 STORAGE_UNAVAILABLE = {
@@ -342,11 +364,55 @@ def test_upload_says_when_storage_is_unavailable() -> None:
 def test_lookup_says_when_storage_is_unavailable() -> None:
     client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
 
-    response = client.get(f"{ANALYSES}/3f1c0a9be27d4856a1d29c40e85b7f63/metadata")
+    response = client.get(f"{API}/metadata/3f1c0a9be27d4856a1d29c40e85b7f63")
 
     assert response.status_code == 503
     assert response.json() == STORAGE_UNAVAILABLE
     assert response.headers["retry-after"] == "60"
+
+
+@pytest.mark.parametrize(
+    "malformed_id",
+    [
+        "other",
+        "SAMPLE",
+        "123",
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f6",
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f6g",
+    ],
+)
+def test_malformed_id_is_refused_without_asking_the_database(malformed_id: str) -> None:
+    # This store answers 503 when it is asked for anything.
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    response = client.get(f"{API}/metadata/{malformed_id}")
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "invalid_request",
+        "message": "analysis_id: Must be a UUID or 'sample'",
+    }
+
+
+@pytest.mark.parametrize(
+    "saved_id",
+    [
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63",
+        # IDs were once 32 random digits, so the digit that stands for the version can be anything.
+        "0b5e8d21-94c7-e3fa-06d8-51a2b7c9e4f0",
+    ],
+)
+def test_id_can_be_written_in_any_common_way(saved_id: str) -> None:
+    store = InMemorySnapshotStore()
+    moment = datetime(2026, 1, 1, tzinfo=UTC)
+    store.save(UUID(saved_id), PlantSnapshot(BatchMetadata("a.csv", moment)), created_at=moment)
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+    without_dashes = saved_id.replace("-", "")
+
+    for written in (saved_id, saved_id.upper(), without_dashes, without_dashes.upper()):
+        response = client.get(f"{API}/metadata/{written}")
+        assert response.status_code == 200, written
+        assert response.json()["source_file"] == "a.csv"
 
 
 class SlowStore(InMemorySnapshotStore):
@@ -359,7 +425,7 @@ class SlowStore(InMemorySnapshotStore):
         self.waiting = 0
         self.most_waiting = 0
 
-    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+    def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         self.waiting += 1
         self.most_waiting = max(self.most_waiting, self.waiting)
         self.reached.set()
@@ -382,7 +448,7 @@ def test_uploads_are_analyzed_one_at_a_time_without_holding_up_other_requests() 
 
         health = client.get("/health")
         # Unlike `/health`, this one needs a worker thread.
-        sample = client.get(f"{ANALYSES}/sample/metadata")
+        sample = client.get(f"{API}/metadata/sample")
         uploads_were_waiting = not any(upload.done() for upload in uploads)
         store.may_continue.set()
 
@@ -400,7 +466,7 @@ class SlowLookups(InMemorySnapshotStore):
         self.reached = Event()
         self.may_continue = Event()
 
-    def find(self, analysis_id: str) -> PlantSnapshot | None:
+    def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         self.reached.set()
         assert self.may_continue.wait(timeout=10)
         return super().find(analysis_id)
@@ -411,13 +477,11 @@ def test_waiting_lookups_do_not_hold_up_the_sample_or_the_documentation() -> Non
     client = TestClient(create_app(Settings(allowed_origins=[]), store))
     # More lookups than the 40 worker threads that FastAPI has for all requests together.
     with client, ThreadPoolExecutor(max_workers=60) as threads:
-        lookups = [
-            threads.submit(client.get, f"{ANALYSES}/{number}/metadata") for number in range(50)
-        ]
+        lookups = [threads.submit(client.get, f"{API}/metadata/{uuid4()}") for _ in range(50)]
         assert store.reached.wait(timeout=5)
         others = [
             threads.submit(client.get, address)
-            for address in ("/health", "/docs", f"{ANALYSES}/sample/metadata")
+            for address in ("/health", "/docs", f"{API}/metadata/sample")
         ]
         try:
             assert [other.result(timeout=5).status_code for other in others] == [200] * 3

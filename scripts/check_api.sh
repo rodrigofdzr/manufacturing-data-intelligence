@@ -12,7 +12,7 @@ while [ "$seconds_left" -gt 0 ]; do
   longest_request=$((seconds_left < 30 ? seconds_left : 30))
   if curl --silent --max-time "$longest_request" "$address/health" | grep -q "\"commit\":\"$commit\""; then
     curl --silent --show-error --fail --max-time 30 --output /dev/null \
-      "$address/api/v1/analyses/sample/metrics/summary"
+      "$address/api/v1/analyses/sample"
     echo "The API runs $commit."
     exit 0
   fi

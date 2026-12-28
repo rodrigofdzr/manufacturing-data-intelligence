@@ -153,7 +153,7 @@ It has the exact counts, and every figure can be calculated from it. This is a s
 
 ## The Results Report: `results.json`
 
-It has the figures for people, rounded to two decimals. The API's summary has the same format.
+It has the figures for people, rounded to two decimals. The API returns the same format at `/api/v1/analyses/{analysis_id}`. `/api/v1/summary/{analysis_id}` is a shorter version, with only the first three sections.
 
 | Section | Contents |
 | --- | --- |

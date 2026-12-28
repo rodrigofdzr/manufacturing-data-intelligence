@@ -1,6 +1,7 @@
 """The shape of every response, for checking and documenting them."""
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -56,6 +57,10 @@ class DataQuality(CoreModel):
     errors_by_code: dict[DataErrorCode, int]
 
 
+class AuditSummary(DataQuality):
+    error_rate_percentage: float
+
+
 class ProductionShare(CoreModel):
     """One Machine and Product pair. The share is of the Good Parts of whichever lists it."""
 
@@ -73,8 +78,17 @@ class OutputCounts(CoreModel):
     total_defects: int
 
 
-class MachineFigures(OutputCounts):
+class ProductOnMachine(OutputCounts):
+    """One Product on one Machine. The share is of the Machine's Good Parts."""
+
+    share_percentage: float
+
+
+class MachineTotals(OutputCounts):
     average_cycle_time: float | None
+
+
+class MachineFigures(MachineTotals):
     products: dict[str, ProductionShare]
 
 
@@ -82,10 +96,13 @@ class ProductFigures(OutputCounts):
     machines: dict[str, ProductionShare]
 
 
-class ResultsReport(CoreModel):
+class Summary(CoreModel):
     metadata: Metadata
     metrics: Metrics
     parts: Parts
+
+
+class ResultsReport(Summary):
     data_quality: DataQuality
     machines: dict[str, MachineFigures]
     products: dict[str, ProductFigures]
@@ -125,7 +142,7 @@ class PlantSnapshot(CoreModel):
 
 
 class CreatedAnalysis(BaseModel):
-    analysis_id: str
+    analysis_id: UUID
     snapshot: PlantSnapshot
     report: ResultsReport
 

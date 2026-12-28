@@ -22,21 +22,22 @@ def client() -> TestClient:
     return TestClient(create_app(Settings(allowed_origins=[])))
 
 
-def snapshot_with(machine_id: str, product_id: str) -> PlantSnapshot:
-    """Build an Analysis with one Good Part, made by the given Machine and Product."""
+def snapshot_with(*pairs: tuple[str, str]) -> PlantSnapshot:
+    """Build an Analysis with one Good Part for each pair of a Machine and a Product."""
     moment = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     snapshot = PlantSnapshot(BatchMetadata("production.csv", moment))
-    snapshot.record_cycle(
-        CycleEvent(
-            timestamp=moment,
-            machine_id=machine_id,
-            product_id=product_id,
-            cycle_time=10.0,
-            production_status=ProductionStatus.COMPLETED,
-            defect_count=0,
-            temperature=40.0,
+    for machine_id, product_id in pairs:
+        snapshot.record_cycle(
+            CycleEvent(
+                timestamp=moment,
+                machine_id=machine_id,
+                product_id=product_id,
+                cycle_time=10.0,
+                production_status=ProductionStatus.COMPLETED,
+                defect_count=0,
+                temperature=40.0,
+            )
         )
-    )
     return snapshot
 
 
@@ -106,7 +107,7 @@ def test_connection_string_is_hidden_when_settings_are_shown(
 
 
 def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/metadata")
+    response = client.get("/api/v1/metadata/sample")
 
     assert response.status_code == 200
     metadata = response.json()
@@ -115,18 +116,37 @@ def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) ->
     assert datetime.fromisoformat(metadata["generated_at"]).tzinfo is not None
 
 
-def test_summary_has_the_expected_sample_figures(client: TestClient) -> None:
-    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
+def test_metrics_have_the_expected_sample_figures(client: TestClient) -> None:
+    response = client.get("/api/v1/metrics/sample")
 
-    assert summary["metrics"]["total_records"] == 2500
-    assert summary["metrics"]["average_cycle_time"] == 60.67
-    assert summary["metrics"]["total_defects"] == 382
-    assert summary["metrics"]["error_rate_percentage"] == 0.72
-    assert summary["parts"] == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+    assert response.status_code == 200
+    metrics = response.json()
+    assert metrics["total_records"] == 2500
+    assert metrics["average_cycle_time"] == 60.67
+    assert metrics["total_defects"] == 382
+    assert metrics["production_count_by_machine"]["MC-008"] == 277
+    assert metrics["error_rate_percentage"] == 0.72
 
 
-def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/metrics/summary")
+def test_parts_have_the_expected_sample_figures(client: TestClient) -> None:
+    response = client.get("/api/v1/parts/sample")
+
+    assert response.status_code == 200
+    assert response.json() == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
+
+
+def test_summary_leaves_out_the_breakdowns_and_the_data_quality(client: TestClient) -> None:
+    response = client.get("/api/v1/summary/sample")
+
+    assert response.status_code == 200
+    summary = response.json()
+    assert list(summary) == ["metadata", "metrics", "parts"]
+    report = client.get("/api/v1/analyses/sample").json()
+    assert summary == {section: report[section] for section in summary}
+
+
+def test_whole_report_is_exactly_the_saved_results_report(client: TestClient) -> None:
+    response = client.get("/api/v1/analyses/sample")
 
     # The page shows this file while the API is asleep, so the two must not differ in anything.
     # Comparing text also compares the order of the keys and how numbers and dates are written.
@@ -134,28 +154,67 @@ def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None
     assert json.dumps(response.json()) == json.dumps(saved)
 
 
+@pytest.mark.parametrize(
+    "old_address",
+    [
+        "metadata",
+        "metrics/summary",
+        "audit",
+        "audit/invalid-rows",
+        "machines",
+        "machines/MC-001",
+        "products",
+        "products/PRD-001",
+    ],
+)
+def test_replaced_addresses_are_gone(client: TestClient, old_address: str) -> None:
+    response = client.get(f"/api/v1/analyses/sample/{old_address}")
+
+    assert response.status_code == 404
+    assert response.json() == {"code": "not_found", "message": "Not Found"}
+
+
 def test_unknown_analysis_is_not_found(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/other/metadata")
+    response = client.get("/api/v1/metadata/3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63")
 
     assert response.status_code == 404
     assert response.json() == {
         "code": "analysis_not_found",
-        "message": "There is no Analysis with the ID 'other'",
+        "message": "There is no Analysis with the ID '3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63'",
     }
 
 
-@pytest.mark.parametrize("section", ["machines", "products"])
-def test_machines_and_products_match_the_summary(client: TestClient, section: str) -> None:
-    summary = client.get("/api/v1/analyses/sample/metrics/summary").json()
-
-    response = client.get(f"/api/v1/analyses/sample/{section}")
+def test_machines_are_listed_without_their_products(client: TestClient) -> None:
+    response = client.get("/api/v1/machines/sample")
 
     assert response.status_code == 200
-    assert response.json() == summary[section]
+    machines = response.json()
+    assert list(machines) == [f"MC-{number:03}" for number in range(1, 9)]
+    assert machines["MC-008"] == {
+        "total_parts": 300,
+        "good_parts": 277,
+        "defective_parts": 23,
+        "total_defects": 33,
+        "average_cycle_time": 69.32,
+    }
+
+
+def test_products_are_listed_without_their_machines(client: TestClient) -> None:
+    response = client.get("/api/v1/products/sample")
+
+    assert response.status_code == 200
+    products = response.json()
+    assert list(products) == [f"PRD-{number:03}" for number in range(1, 6)]
+    assert products["PRD-001"] == {
+        "total_parts": 472,
+        "good_parts": 429,
+        "defective_parts": 43,
+        "total_defects": 70,
+    }
 
 
 def test_single_machine_can_be_read(client: TestClient) -> None:
-    machine = client.get("/api/v1/analyses/sample/machines/MC-008").json()
+    machine = client.get("/api/v1/machines/sample/MC-008").json()
 
     assert machine["total_parts"] == 300
     assert machine["good_parts"] == 277
@@ -170,7 +229,7 @@ def test_single_machine_can_be_read(client: TestClient) -> None:
 
 
 def test_single_product_can_be_read(client: TestClient) -> None:
-    product = client.get("/api/v1/analyses/sample/products/PRD-001").json()
+    product = client.get("/api/v1/products/sample/PRD-001").json()
 
     assert product["total_parts"] == 472
     assert product["good_parts"] == 429
@@ -183,17 +242,91 @@ def test_single_product_can_be_read(client: TestClient) -> None:
     }
 
 
+def test_products_of_one_machine_can_be_read(client: TestClient) -> None:
+    response = client.get("/api/v1/machines/sample/MC-008/products")
+
+    assert response.status_code == 200
+    products = response.json()
+    assert list(products) == [f"PRD-{number:03}" for number in range(1, 6)]
+    assert products["PRD-001"] == {
+        "good_parts": 61,
+        "defective_parts": 1,
+        "share_percentage": 22.02,
+    }
+
+
+def test_machines_that_made_one_product_can_be_read(client: TestClient) -> None:
+    response = client.get("/api/v1/products/sample/PRD-001/machines")
+
+    assert response.status_code == 200
+    machines = response.json()
+    assert list(machines) == [f"MC-{number:03}" for number in range(1, 9)]
+    assert machines["MC-008"] == {
+        "good_parts": 61,
+        "defective_parts": 1,
+        "share_percentage": 14.22,
+    }
+
+
+def test_one_product_on_one_machine_can_be_read(client: TestClient) -> None:
+    response = client.get("/api/v1/machines/sample/MC-008/products/PRD-001")
+
+    assert response.status_code == 200
+    # The share is of the Machine's Good Parts, as in the Machine's own list of Products.
+    assert response.json() == {
+        "total_parts": 62,
+        "good_parts": 61,
+        "defective_parts": 1,
+        "total_defects": 1,
+        "share_percentage": 22.02,
+    }
+
+
+def test_product_made_by_another_machine_only_is_not_found() -> None:
+    app = create_app(Settings(allowed_origins=[]))
+    snapshot = snapshot_with(("Press 1", "PRD-001"), ("Press 2", "PRD-002"))
+    app.dependency_overrides[find_snapshot] = lambda: snapshot
+
+    response = TestClient(app).get("/api/v1/machines/any/Press 1/products/PRD-002")
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "code": "product_not_found",
+        "message": "Machine 'Press 1' made no Product 'PRD-002'",
+    }
+
+
 @pytest.mark.parametrize(
     ("address", "code", "message"),
     [
-        ("machines/MC-999", "machine_not_found", "This Analysis has no Machine 'MC-999'"),
-        ("products/PRD-999", "product_not_found", "This Analysis has no Product 'PRD-999'"),
+        ("machines/sample/MC-999", "machine_not_found", "This Analysis has no Machine 'MC-999'"),
+        ("products/sample/PRD-999", "product_not_found", "This Analysis has no Product 'PRD-999'"),
+        (
+            "machines/sample/MC-999/products",
+            "machine_not_found",
+            "This Analysis has no Machine 'MC-999'",
+        ),
+        (
+            "machines/sample/MC-999/products/PRD-001",
+            "machine_not_found",
+            "This Analysis has no Machine 'MC-999'",
+        ),
+        (
+            "machines/sample/MC-001/products/PRD-999",
+            "product_not_found",
+            "Machine 'MC-001' made no Product 'PRD-999'",
+        ),
+        (
+            "products/sample/PRD-999/machines",
+            "product_not_found",
+            "This Analysis has no Product 'PRD-999'",
+        ),
     ],
 )
 def test_unknown_machine_or_product_is_not_found(
     client: TestClient, address: str, code: str, message: str
 ) -> None:
-    response = client.get(f"/api/v1/analyses/sample/{address}")
+    response = client.get(f"/api/v1/{address}")
 
     assert response.status_code == 404
     assert response.json() == {"code": code, "message": message}
@@ -204,31 +337,62 @@ def test_unknown_machine_or_product_is_not_found(
 )
 def test_ids_with_special_characters_can_be_read(awkward_id: str) -> None:
     app = create_app(Settings(allowed_origins=[]))
-    app.dependency_overrides[find_snapshot] = lambda: snapshot_with(awkward_id, awkward_id)
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with((awkward_id, awkward_id))
     client = TestClient(app)
     encoded_id = quote(awkward_id, safe="")
 
-    machine = client.get(f"/api/v1/analyses/any/machines/{encoded_id}")
-    product = client.get(f"/api/v1/analyses/any/products/{encoded_id}")
+    machine = client.get(f"/api/v1/machines/any/{encoded_id}")
+    product = client.get(f"/api/v1/products/any/{encoded_id}")
+    products_of_machine = client.get(f"/api/v1/machines/any/{encoded_id}/products")
+    machines_of_product = client.get(f"/api/v1/products/any/{encoded_id}/machines")
+    product_on_machine = client.get(f"/api/v1/machines/any/{encoded_id}/products/{encoded_id}")
 
     assert machine.status_code == 200
     assert list(machine.json()["products"]) == [awkward_id]
     assert product.status_code == 200
     assert list(product.json()["machines"]) == [awkward_id]
+    assert products_of_machine.status_code == 200
+    assert list(products_of_machine.json()) == [awkward_id]
+    assert machines_of_product.status_code == 200
+    assert list(machines_of_product.json()) == [awkward_id]
+    assert product_on_machine.status_code == 200
+    assert product_on_machine.json()["good_parts"] == 1
 
 
 def test_id_with_a_slash_can_also_be_written_as_it_is() -> None:
     app = create_app(Settings(allowed_origins=[]))
-    app.dependency_overrides[find_snapshot] = lambda: snapshot_with("Hall 1/Press", "PRD-001")
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with(("Hall 1/Press", "PRD-001"))
 
-    response = TestClient(app).get("/api/v1/analyses/any/machines/Hall 1/Press")
+    client = TestClient(app)
 
-    assert response.status_code == 200
-    assert list(response.json()["products"]) == ["PRD-001"]
+    machine = client.get("/api/v1/machines/any/Hall 1/Press")
+    product = client.get("/api/v1/machines/any/Hall 1/Press/products/PRD-001")
+
+    assert machine.status_code == 200
+    assert list(machine.json()["products"]) == ["PRD-001"]
+    assert product.status_code == 200
+    assert product.json()["good_parts"] == 1
 
 
-def test_audit_counts_the_records_and_errors(client: TestClient) -> None:
-    response = client.get("/api/v1/analyses/sample/audit")
+@pytest.mark.parametrize("product_id", ["X/products/Y", "products/Y", "X/products"])
+def test_product_on_a_machine_can_have_products_in_its_id(product_id: str) -> None:
+    app = create_app(Settings(allowed_origins=[]))
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with(("Hall 1/Press", product_id))
+    client = TestClient(app)
+
+    encoded = client.get(
+        f"/api/v1/machines/any/Hall%201%2FPress/products/{quote(product_id, safe='')}"
+    )
+    plain = client.get(f"/api/v1/machines/any/Hall 1/Press/products/{product_id}")
+
+    assert encoded.status_code == 200
+    assert encoded.json()["good_parts"] == 1
+    assert plain.status_code == 200
+    assert plain.json()["good_parts"] == 1
+
+
+def test_audit_summary_counts_the_records_and_errors(client: TestClient) -> None:
+    response = client.get("/api/v1/audit/summary/sample")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -241,10 +405,11 @@ def test_audit_counts_the_records_and_errors(client: TestClient) -> None:
             "unknown_value": 0,
             "duplicate_record": 1,
         },
+        "error_rate_percentage": 0.72,
     }
 
 
-INVALID_ROWS = "/api/v1/analyses/sample/audit/invalid-rows"
+INVALID_ROWS = "/api/v1/audit/invalid-rows/sample"
 
 
 def test_invalid_rows_are_listed_with_their_errors(client: TestClient) -> None:
@@ -325,7 +490,7 @@ def test_unexpected_error_hides_its_details() -> None:
     # Otherwise the test client raises the error instead of showing the response.
     client = TestClient(app, raise_server_exceptions=False)
 
-    response = client.get("/api/v1/analyses/sample/audit")
+    response = client.get("/api/v1/audit/summary/sample")
 
     assert response.status_code == 500
     assert response.json() == {
@@ -369,7 +534,7 @@ def test_every_figure_documents_the_shared_error_format(client: TestClient) -> N
     document = client.get("/openapi.json").json()
 
     for path, operations in document["paths"].items():
-        if not path.startswith("/api/v1/analyses/"):
+        if not path.startswith("/api/v1/") or "get" not in operations:
             continue
         for status in ("404", "422", "503"):
             content = operations["get"]["responses"][status]["content"]["application/json"]

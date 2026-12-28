@@ -8,7 +8,8 @@ Each decision has a short record in the repository, which is the full source. Th
 | [4](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0004-exclude-invalid-rows-entirely.md) | One error excludes the whole row | Using the row's valid fields | Some good values are lost |
 | [5](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0005-no-time-dimension.md) | Leave time and temperature out of the snapshot | Keeping them for trends | Trends need a new format and the source files again |
 | [6](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0006-azure-sql-for-analyses.md) | Keep each upload as one JSON document in Azure SQL | Files in the container, a file share, or Machine and Product tables | The free tier pauses, so the first upload after a pause is slow |
-| [7](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0007-one-report-format.md) | One format for the results file and the API's summary | A format for each | A change to the format affects the command, the API and the page |
+| [7](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0007-one-report-format.md) | One format for the results file and the API's whole report | A format for each | A change to the format affects the command, the API and the page |
+| [8](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0008-random-ids-and-short-addresses.md) | Random UUIDs for Analyses, and short addresses | UUIDs that show their creation time, and addresses nested under each Analysis | Old addresses stopped working, an existing database needs a migration by hand, and a few IDs with slashes are ambiguous |
 
 ## Three examples
 
