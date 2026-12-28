@@ -133,7 +133,8 @@ def test_changed_table_is_the_same_as_a_new_one(database: TemporaryDatabase) -> 
         "SELECT i.name, i.type_desc, i.is_primary_key, COL_NAME(c.object_id, c.column_id)"
         " FROM sys.indexes i JOIN sys.index_columns c"
         " ON c.object_id = i.object_id AND c.index_id = i.index_id"
-        " WHERE i.object_id = OBJECT_ID('dbo.analysis_snapshots') ORDER BY i.name, c.index_column_id"
+        " WHERE i.object_id = OBJECT_ID('dbo.analysis_snapshots')"
+        " ORDER BY i.name, c.index_column_id"
     )
     database.change_ids()
     changed = database.run(columns), database.run(indexes)
