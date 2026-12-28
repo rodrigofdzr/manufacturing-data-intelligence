@@ -334,3 +334,46 @@ def test_unexpected_error_hides_its_details() -> None:
         "code": "internal_server_error",
         "message": "Something went wrong. Try again later.",
     }
+
+
+def test_documentation_is_served_with_scalar(client: TestClient) -> None:
+    response = client.get("/docs")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "@scalar/api-reference@" in response.text, "the version must be pinned"
+    assert "/openapi.json" in response.text
+
+
+def test_documented_examples_are_what_the_api_really_answers(client: TestClient) -> None:
+    paths = client.get("/openapi.json").json()["paths"]
+
+    for path, operations in paths.items():
+        read = operations["get"]
+        # Send the request with the example value of every parameter that has one.
+        values = {
+            parameter["name"]: parameter["examples"]["sample"]["value"]
+            for parameter in read.get("parameters", [])
+            if "examples" in parameter
+        }
+        address = path.format(**values)
+        query = {name: value for name, value in values.items() if f"{{{name}}}" not in path}
+
+        response = client.get(address, params=query)
+
+        assert response.status_code == 200, address
+        assert response.json() == read["responses"]["200"]["content"]["application/json"]["example"]
+
+
+def test_every_figure_documents_the_shared_error_format(client: TestClient) -> None:
+    document = client.get("/openapi.json").json()
+
+    for path, operations in document["paths"].items():
+        if path == "/health":
+            continue
+        for status in ("404", "422"):
+            content = operations["get"]["responses"][status]["content"]["application/json"]
+            assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
+            assert content["example"].keys() == {"code", "message"}
+    # The framework's own error format would mislead readers.
+    assert "HTTPValidationError" not in document["components"]["schemas"]
