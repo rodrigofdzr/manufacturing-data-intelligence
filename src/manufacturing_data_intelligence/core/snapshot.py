@@ -114,19 +114,19 @@ class Machine:
 
     @property
     def total_parts(self) -> int:
-        return sum(output.total_parts for output in self.outputs_by_product.values())
+        return self.good_parts + self.defective_parts
 
     @property
     def good_parts(self) -> int:
-        return sum(output.good_parts for output in self.outputs_by_product.values())
+        return sum([output.good_parts for output in self.outputs_by_product.values()])
 
     @property
     def defective_parts(self) -> int:
-        return sum(output.defective_parts for output in self.outputs_by_product.values())
+        return sum([output.defective_parts for output in self.outputs_by_product.values()])
 
     @property
     def total_defects(self) -> int:
-        return sum(output.total_defects for output in self.outputs_by_product.values())
+        return sum([output.total_defects for output in self.outputs_by_product.values()])
 
     def record_cycle(self, event: CycleEvent) -> None:
         self.total_records += 1
