@@ -1,6 +1,7 @@
 """Turn source files into raw rows, before anything is known about their values.
 
-A row holds the required columns and nothing else, so extra columns can't affect the figures.
+A row holds the required columns, so extra columns can't affect the figures. A CSV row also holds
+any values after the last column, because they show that the row can't be trusted.
 Every reader raises UnusableFileError when the file as a whole can't be trusted.
 """
 

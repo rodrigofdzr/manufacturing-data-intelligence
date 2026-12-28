@@ -38,6 +38,7 @@ class BatchMetadata:
 class IngestionAudit:
     valid_records: int = 0
     invalid_records: int = 0
+    # Every code starts at 0, so that a code without errors is still listed.
     errors_by_code: dict[DataErrorCode, int] = field(
         default_factory=lambda: dict.fromkeys(DataErrorCode, 0)
     )
@@ -68,7 +69,7 @@ class IngestionAudit:
 
 @dataclass
 class ProductOutput:
-    """What one machine made of one product."""
+    """What was made of one product, by one machine or by all of them."""
 
     good_parts: int = 0
     defective_parts: int = 0
@@ -110,6 +111,22 @@ class Machine:
     cycle_time_sum: float = 0.0
     cycle_time_count: int = 0
     outputs_by_product: dict[str, ProductOutput] = field(default_factory=dict)
+
+    @property
+    def total_parts(self) -> int:
+        return self.good_parts + self.defective_parts
+
+    @property
+    def good_parts(self) -> int:
+        return sum([output.good_parts for output in self.outputs_by_product.values()])
+
+    @property
+    def defective_parts(self) -> int:
+        return sum([output.defective_parts for output in self.outputs_by_product.values()])
+
+    @property
+    def total_defects(self) -> int:
+        return sum([output.total_defects for output in self.outputs_by_product.values()])
 
     def record_cycle(self, event: CycleEvent) -> None:
         self.total_records += 1

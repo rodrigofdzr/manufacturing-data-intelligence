@@ -70,8 +70,8 @@ def _parts(connection_string: str) -> dict[str, str]:
     return dict(part.split("=", 1) for part in connection_string.split(";") if part)
 
 
-class Door(ThreadingTCPServer):
-    """Stands between the API and the test server. While closed, it hangs up on everybody.
+class DatabaseProxy(ThreadingTCPServer):
+    """Stands between the API and the test server. At first, it hangs up on everybody.
 
     To the API, that looks like a database that is paused or can't be reached.
     """
@@ -79,11 +79,11 @@ class Door(ThreadingTCPServer):
     daemon_threads = True
 
     def __init__(self, server: str) -> None:
-        super().__init__(("127.0.0.1", 0), _Visit)
+        super().__init__(("127.0.0.1", 0), _ProxyConnection)
         host, port = _parts(server)["Server"].split(",")
-        self.behind = (host, int(port))
-        self.is_open = False
-        self.visits = 0
+        self.database_address = (host, int(port))
+        self.lets_through = False
+        self.attempts = 0
         Thread(target=self.serve_forever, daemon=True).start()
 
     def connection_string(self, database: TemporaryDatabase) -> SecretStr:
@@ -91,14 +91,14 @@ class Door(ThreadingTCPServer):
         return SecretStr(_with_changes(database.api_connection_string.get_secret_value(), address))
 
 
-class _Visit(BaseRequestHandler):
-    server: Door
+class _ProxyConnection(BaseRequestHandler):
+    server: DatabaseProxy
 
     def handle(self) -> None:
-        self.server.visits += 1
-        if not self.server.is_open:
+        self.server.attempts += 1
+        if not self.server.lets_through:
             return
-        with socket.create_connection(self.server.behind) as database:
+        with socket.create_connection(self.server.database_address) as database:
             Thread(target=_copy, args=(database, self.request), daemon=True).start()
             _copy(self.request, database)
 

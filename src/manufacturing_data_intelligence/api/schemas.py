@@ -64,20 +64,21 @@ class ProductionShare(CoreModel):
     share_percentage: float
 
 
-class MachineFigures(CoreModel):
+class OutputCounts(CoreModel):
+    """What was made, by one Machine, of one Product, or both."""
+
     total_parts: int
     good_parts: int
     defective_parts: int
     total_defects: int
+
+
+class MachineFigures(OutputCounts):
     average_cycle_time: float | None
     products: dict[str, ProductionShare]
 
 
-class ProductFigures(CoreModel):
-    total_parts: int
-    good_parts: int
-    defective_parts: int
-    total_defects: int
+class ProductFigures(OutputCounts):
     machines: dict[str, ProductionShare]
 
 
@@ -103,11 +104,8 @@ class InvalidRow(CoreModel):
     errors: list[FieldError]
 
 
-class SavedOutput(CoreModel):
-    total_parts: int
-    good_parts: int
-    defective_parts: int
-    total_defects: int
+class SavedOutput(OutputCounts):
+    pass
 
 
 class SavedMachine(CoreModel):
@@ -129,6 +127,7 @@ class PlantSnapshot(CoreModel):
 class CreatedAnalysis(BaseModel):
     analysis_id: str
     snapshot: PlantSnapshot
+    report: ResultsReport
 
 
 class InvalidRowsPage(BaseModel):

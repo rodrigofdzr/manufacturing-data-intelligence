@@ -26,7 +26,7 @@ def add_documentation_page(app: FastAPI) -> None:
             scalar_js_url=SCALAR_SCRIPT,
             # An empty icon. The default one is loaded from FastAPI's website.
             scalar_favicon_url="data:,",
-            # Leave out Scalar's extras: usage tracking, adverts for its hosting, and AI services.
+            # Leave out Scalar's extras: usage tracking and adverts.
             telemetry=False,
             show_developer_tools="never",
             agent=AgentScalarConfig(disabled=True),

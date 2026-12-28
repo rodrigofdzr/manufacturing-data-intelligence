@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx2 import ASGITransport, AsyncClient, Response
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.api.app import create_app
 from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.settings import Settings
@@ -24,7 +25,6 @@ from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 ANALYSES = "/api/v1/analyses"
 
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 SMALL_FILE = f"""{HEADER}
 2026-01-01 08:00:00,Press 1,PRD-001,10.0,Completed,0,40
 2026-01-01 08:01:00,Press 1,PRD-001,20.5,Rejected,2,40
@@ -42,7 +42,7 @@ def test_upload_returns_an_id_and_the_plant_snapshot(client: TestClient) -> None
 
     assert response.status_code == 201
     created = response.json()
-    assert created.keys() == {"analysis_id", "snapshot"}
+    assert created.keys() == {"analysis_id", "snapshot", "report"}
     snapshot = created["snapshot"]
     assert snapshot["metadata"]["source_file"] == "production.csv"
     assert snapshot["ingestion_audit"]["valid_records"] == 2
@@ -70,6 +70,7 @@ def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> No
         assert uploaded.json() == client.get(f"{ANALYSES}/sample/{address}").json()
     # The address in the header must work too, not only look right.
     summary = client.get(created.headers["location"]).json()
+    assert summary == created.json()["report"]
     assert summary["metadata"] == metadata
     assert summary["metrics"]["total_records"] == 2500
     assert summary["metrics"]["average_cycle_time"] == 60.67
@@ -87,9 +88,9 @@ def test_documented_upload_example_is_what_the_api_really_answers(client: TestCl
     # Only the ID and the time can differ between two uploads of the same file.
     assert len(answer["analysis_id"]) == len(documented["analysis_id"])
     documented["analysis_id"] = answer["analysis_id"]
-    documented["snapshot"]["metadata"]["generated_at"] = answer["snapshot"]["metadata"][
-        "generated_at"
-    ]
+    generated_at = answer["snapshot"]["metadata"]["generated_at"]
+    documented["snapshot"]["metadata"]["generated_at"] = generated_at
+    documented["report"]["metadata"]["generated_at"] = generated_at
     # FastAPI leaves null values out of the documentation. The Duplicate Record has the only one.
     [duplicate] = documented["snapshot"]["invalid_rows"][-1]["errors"]
     assert "field" not in duplicate

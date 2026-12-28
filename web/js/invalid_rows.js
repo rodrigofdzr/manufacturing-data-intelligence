@@ -1,5 +1,7 @@
 // Filters the Invalid Rows of a Plant Snapshot and turns them into the text the page shows.
 
+import { formatNumber } from "./numbers.js";
+
 export const ROWS_PER_PAGE = 50;
 
 const LONGEST_VALUE = 300;
@@ -27,14 +29,13 @@ const ERROR_TYPES = {
   },
 };
 
-const number = new Intl.NumberFormat("en-US");
 
 export function listErrorTypes(errorsByCode) {
   return Object.entries(ERROR_TYPES).map(([code, { name, explanation }]) => ({
     code,
     name,
     explanation,
-    count: `${number.format(errorsByCode[code])} ${errorsByCode[code] === 1 ? "error" : "errors"}`,
+    count: `${formatNumber(errorsByCode[code])} ${errorsByCode[code] === 1 ? "error" : "errors"}`,
   }));
 }
 
@@ -47,7 +48,7 @@ export function readInvalidRows(invalidRows, { errorType = "", page = 0 } = {}) 
   const shown = matching.slice(start, start + ROWS_PER_PAGE);
   return {
     rows: shown.map((row) => ({
-      rowNumber: number.format(row.row_number),
+      rowNumber: formatNumber(row.row_number),
       errors: row.errors.map(describeError),
     })),
     first: shown.length > 0 ? start + 1 : 0,
@@ -81,7 +82,7 @@ export function describeValue(rawValue) {
   if (text.length <= LONGEST_VALUE) return { text, note: "" };
   return {
     text: text.slice(0, LONGEST_VALUE),
-    note: `First ${LONGEST_VALUE} of ${number.format(text.length)} characters`,
+    note: `First ${LONGEST_VALUE} of ${formatNumber(text.length)} characters`,
   };
 }
 

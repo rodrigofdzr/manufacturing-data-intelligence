@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 # Machines and products are deliberately out of order.
 ROWS = [
     "2026-01-01 08:00:00,MC-002,PRD-002,10.125,Completed,0,40.0",

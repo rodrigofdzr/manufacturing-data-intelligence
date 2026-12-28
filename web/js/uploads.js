@@ -13,7 +13,6 @@ export const UNEXPECTED_ANSWER = `The service gave an unexpected answer. ${TRY_A
 const WRONG_TYPE = "This type of file isn't supported. Choose a .csv or .json file.";
 const TOO_LARGE = "This file is larger than 10 MB. Choose a smaller file.";
 const CANNOT_SAVE = "The service can't save files right now. Try again later. The sample data still works.";
-const NO_LONGER_AVAILABLE = "The results of this file are no longer available. Upload the file again.";
 
 // Its message is written for the visitor.
 export class UploadError extends Error {}
@@ -29,15 +28,10 @@ export async function uploadFile(file, { api, send = fetch }) {
 
   const form = new FormData();
   form.append("file", file);
-  const analyses = `${api}/api/v1/analyses`;
-
-  const upload = await ask(send, analyses, { method: "POST", body: form });
-  const { analysis_id: id, snapshot } = readAnswer(upload);
-  if (!id || !snapshot) throw new UploadError(UNEXPECTED_ANSWER);
-
-  const reading = await ask(send, `${analyses}/${id}/metrics/summary`);
-  if (reading.status === 404) throw new UploadError(NO_LONGER_AVAILABLE);
-  return { report: readAnswer(reading), snapshot };
+  const answer = await ask(send, `${api}/api/v1/analyses`, { method: "POST", body: form });
+  const { report, snapshot } = readAnswer(answer);
+  if (!report || !snapshot) throw new UploadError(UNEXPECTED_ANSWER);
+  return { report, snapshot };
 }
 
 async function ask(send, address, options) {
@@ -51,7 +45,7 @@ async function ask(send, address, options) {
   }
   // The hosting platform can answer with a web page instead of JSON.
   const content = await response.json().catch(() => null);
-  return { ok: response.ok, status: response.status, content };
+  return { ok: response.ok, content };
 }
 
 function readAnswer({ ok, content }) {

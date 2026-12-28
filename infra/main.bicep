@@ -1,7 +1,8 @@
 // The API on Azure Container Apps. Applied by hand; the pipeline only changes the image.
 //
 // First look at what would change, then apply it with `create` instead of `what-if`:
-//   az deployment group what-if -g rg-mdi -f infra/main.bicep -p image=<image with digest>
+//   az deployment group what-if -g rg-mdi -f infra/main.bicep \
+//     -p image=<image with digest> sqlServerName=<name of the SQL server>
 
 @description('The full image reference with its digest. Pass the one that should keep running.')
 param image string

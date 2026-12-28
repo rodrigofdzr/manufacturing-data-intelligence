@@ -84,7 +84,8 @@ jobs:
     name: Publish the page
     # Only main is published, and only after every check passes.
     if: github.event_name == 'push'
-    needs: [check, sql-tests, page-tests]
+    # After the API, because a new page may need something that only the new API answers.
+    needs: [check, sql-tests, page-tests, deploy-api]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
