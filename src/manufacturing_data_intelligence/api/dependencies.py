@@ -2,6 +2,7 @@
 
 from typing import Annotated
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import Depends, Path, Request
 
 from manufacturing_data_intelligence.api.documentation import example_value
@@ -29,8 +30,14 @@ def get_store(request: Request) -> SnapshotStore:
 Store = Annotated[SnapshotStore, Depends(get_store)]
 
 
-def find_snapshot(
+def get_lookup_threads(request: Request) -> CapacityLimiter:
+    threads: CapacityLimiter = request.app.state.lookup_threads
+    return threads
+
+
+async def find_snapshot(
     store: Store,
+    lookup_threads: Annotated[CapacityLimiter, Depends(get_lookup_threads)],
     analysis_id: Annotated[
         str,
         Path(
@@ -39,10 +46,14 @@ def find_snapshot(
         ),
     ],
 ) -> PlantSnapshot:
-    """Look up an Analysis. The sample comes first, so it works even when storage doesn't."""
+    """Look up an Analysis. The sample comes first, so it works even when storage doesn't.
+
+    A lookup can take a minute while the database wakes up. Lookups therefore have a few threads of
+    their own. Otherwise they could use all the threads that the sample and `/docs` need as well.
+    """
     if analysis_id == SAMPLE_ID:
         return SAMPLE_SNAPSHOT
-    snapshot = store.find(analysis_id)
+    snapshot = await to_thread.run_sync(store.find, analysis_id, limiter=lookup_threads)
     if snapshot is None:
         message = f"There is no Analysis with the ID '{analysis_id}'"
         raise ApiError(404, "analysis_not_found", message)

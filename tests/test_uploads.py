@@ -390,6 +390,41 @@ def test_uploads_are_analyzed_one_at_a_time_without_holding_up_other_requests() 
     assert store.most_waiting == 1
 
 
+class SlowLookups(InMemorySnapshotStore):
+    """Holds every lookup until the test lets it continue, like a database that is waking up."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reached = Event()
+        self.may_continue = Event()
+
+    def find(self, analysis_id: str) -> PlantSnapshot | None:
+        self.reached.set()
+        assert self.may_continue.wait(timeout=10)
+        return super().find(analysis_id)
+
+
+def test_waiting_lookups_do_not_hold_up_the_sample_or_the_documentation() -> None:
+    store = SlowLookups()
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+    # More lookups than the 40 worker threads that FastAPI has for all requests together.
+    with client, ThreadPoolExecutor(max_workers=60) as threads:
+        lookups = [
+            threads.submit(client.get, f"{ANALYSES}/{number}/metadata") for number in range(50)
+        ]
+        assert store.reached.wait(timeout=5)
+        others = [
+            threads.submit(client.get, address)
+            for address in ("/health", "/docs", f"{ANALYSES}/sample/metadata")
+        ]
+        try:
+            assert [other.result(timeout=5).status_code for other in others] == [200] * 3
+            assert not any(lookup.done() for lookup in lookups)
+        finally:
+            store.may_continue.set()
+        assert [lookup.result().status_code for lookup in lookups] == [404] * 50
+
+
 @pytest.mark.parametrize(
     ("limits", "code", "message"),
     [

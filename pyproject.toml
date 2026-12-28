@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Turns raw production-line records into trustworthy production figures"
 requires-python = ">=3.13"
 dependencies = [
+    "anyio>=4.16.0",
     "fastapi>=0.169.1",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",

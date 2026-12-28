@@ -2,6 +2,7 @@
 
 from importlib.metadata import version
 
+from anyio import CapacityLimiter
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,6 +12,8 @@ from manufacturing_data_intelligence.api.routers import analyses, health, upload
 from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore, SnapshotStore
 from manufacturing_data_intelligence.api.upload_limits import refuse_large_requests
+
+MAX_LOOKUPS_AT_ONCE = 10
 
 
 def create_app(settings: Settings | None = None, store: SnapshotStore | None = None) -> FastAPI:
@@ -26,6 +29,7 @@ def create_app(settings: Settings | None = None, store: SnapshotStore | None = N
     )
     app.state.settings = settings
     app.state.store = InMemorySnapshotStore() if store is None else store
+    app.state.lookup_threads = CapacityLimiter(MAX_LOOKUPS_AT_ONCE)
     register_error_handlers(app)
     add_documentation_page(app)
     app.include_router(health.router)
