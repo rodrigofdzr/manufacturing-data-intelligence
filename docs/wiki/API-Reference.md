@@ -55,17 +55,18 @@ curl http://127.0.0.1:8000/api/v1/machines/sample/MC-001/products/PRD-001
 
 `share_percentage` is the share of the Machine's Good Parts. In the list of Machines that made a Product, it is the share of the Product's Good Parts. There is no Average Cycle Time here, because the Plant Snapshot only keeps cycle times by Machine.
 
+A Machine that only had Downtime for a Product is still listed for it, with zero parts.
+
 Machine and Product IDs come from the source file. Encode special characters in them: `Hall 1/Press` becomes `Hall%201%2FPress`.
 
 A few IDs can't be read at every address, because the API can't tell a slash in an ID from one in the address:
 
 | ID | Addresses that misread it |
 | --- | --- |
-| A Machine ID that contains `/products/` or ends with `/products` | The Machine, and the list of its Products |
+| A Machine ID that contains `/products/` or ends with `/products` | The Machine, the list of its Products, and one Product on that Machine |
 | A Product ID that ends with `/machines` | The Product |
-| A Product ID that contains `/products/` or starts with `products/` | The Product on one Machine |
 
-For example, Machine `A` with Product `X/products/Y` is read as Machine `A/products/X` with Product `Y`. The answer is then usually a 404, but it can also be about another Machine or Product, if there is one with that ID. The records are still valid, and their figures are in the lists of all Machines and Products and in the whole Results Report.
+For example, Machine `A/products/B` is read as Product `B` on Machine `A`. The answer is then usually a 404, but it can also be about another Machine or Product, if there is one with that ID. The records are still valid, and their figures are in the lists of all Machines and Products and in the whole Results Report.
 
 ### Invalid Rows
 

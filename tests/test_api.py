@@ -145,7 +145,7 @@ def test_summary_leaves_out_the_breakdowns_and_the_data_quality(client: TestClie
     assert summary == {section: report[section] for section in summary}
 
 
-def test_analysis_is_exactly_the_saved_results_report(client: TestClient) -> None:
+def test_whole_report_is_exactly_the_saved_results_report(client: TestClient) -> None:
     response = client.get("/api/v1/analyses/sample")
 
     # The page shows this file while the API is asleep, so the two must not differ in anything.
@@ -372,6 +372,23 @@ def test_id_with_a_slash_can_also_be_written_as_it_is() -> None:
     assert list(machine.json()["products"]) == ["PRD-001"]
     assert product.status_code == 200
     assert product.json()["good_parts"] == 1
+
+
+@pytest.mark.parametrize("product_id", ["X/products/Y", "products/Y", "X/products"])
+def test_product_on_a_machine_can_have_products_in_its_id(product_id: str) -> None:
+    app = create_app(Settings(allowed_origins=[]))
+    app.dependency_overrides[find_snapshot] = lambda: snapshot_with(("Hall 1/Press", product_id))
+    client = TestClient(app)
+
+    encoded = client.get(
+        f"/api/v1/machines/any/Hall%201%2FPress/products/{quote(product_id, safe='')}"
+    )
+    plain = client.get(f"/api/v1/machines/any/Hall 1/Press/products/{product_id}")
+
+    assert encoded.status_code == 200
+    assert encoded.json()["good_parts"] == 1
+    assert plain.status_code == 200
+    assert plain.json()["good_parts"] == 1
 
 
 def test_audit_summary_counts_the_records_and_errors(client: TestClient) -> None:
