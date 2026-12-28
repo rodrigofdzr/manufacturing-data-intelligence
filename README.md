@@ -172,7 +172,7 @@ curl -F "file=@path/to/production.csv" http://127.0.0.1:8000/api/v1/analyses
 
 The answer has the new `analysis_id` and the Plant Snapshot. Use that ID in place of `sample` to read the figures. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
 
-An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, or has more than 20,000 errors. The `MAX_FIELD_ERRORS` setting changes the last limit.
+An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, has more than 20,000 errors, or has more than 10,000 different pairs of Machine and Product. The `MAX_FIELD_ERRORS` and `MAX_PAIRS` settings change the last two limits. The command has no such limits.
 
 These addresses come after `/api/v1/analyses/` and the ID:
 
@@ -236,13 +236,13 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 285 Python tests and 24 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 290 Python tests and 24 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
-| Core | 186 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
+| Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 77 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, errors share one format, and the documented examples are real answers. |
+| API | 79 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
 | Page | 24 | Figures, breakdowns and Invalid Rows are turned into the right text, and no sample name is written into the page's code. |
 
