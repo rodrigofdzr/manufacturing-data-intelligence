@@ -77,8 +77,17 @@ class OutputCounts(CoreModel):
     total_defects: int
 
 
-class MachineFigures(OutputCounts):
+class ProductOnMachine(OutputCounts):
+    """One Product on one Machine. The share is of the Machine's Good Parts."""
+
+    share_percentage: float
+
+
+class MachineTotals(OutputCounts):
     average_cycle_time: float | None
+
+
+class MachineFigures(MachineTotals):
     products: dict[str, ProductionShare]
 
 

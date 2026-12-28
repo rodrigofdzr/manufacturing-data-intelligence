@@ -19,10 +19,14 @@ from manufacturing_data_intelligence.api.schemas import (
     AuditSummary,
     InvalidRowsPage,
     MachineFigures,
+    MachineTotals,
     Metadata,
     Metrics,
+    OutputCounts,
     Parts,
     ProductFigures,
+    ProductionShare,
+    ProductOnMachine,
     ResultsReport,
     Summary,
 )
@@ -31,12 +35,16 @@ from manufacturing_data_intelligence.core.data_errors import DataErrorCode, Inva
 from manufacturing_data_intelligence.core.report import (
     audit_section,
     build_results_report,
+    machine_totals_section,
     machines_section,
     metrics_section,
     parts_section,
+    product_on_machine_section,
+    product_totals_section,
     products_section,
     summary_section,
 )
+from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 router = APIRouter(
     prefix="/api/v1",
@@ -150,28 +158,11 @@ def read_invalid_rows(
     return _page_of_rows(metrics.invalid_rows(snapshot, error_code), limit, offset)
 
 
-@router.get(
-    "/analyses/{analysis_id}/machines",
-    summary="Read every Machine",
-    response_model=dict[str, MachineFigures],
-    responses=example_answer(machines_section(SAMPLE_SNAPSHOT)),
-)
-def read_machines(snapshot: RequestedSnapshot) -> dict[str, Any]:
-    return machines_section(snapshot)
+MachineId = Annotated[str, Path(openapi_examples=example_value("MC-001"))]
+ProductId = Annotated[str, Path(openapi_examples=example_value("PRD-001"))]
 
 
-# IDs come from uploaded files and may contain a slash. `:path` accepts the rest of the address,
-# whether the slash is encoded or not, because servers decode `%2F` before routes are matched.
-@router.get(
-    "/analyses/{analysis_id}/machines/{machine_id:path}",
-    summary="Read one Machine",
-    response_model=MachineFigures,
-    responses=example_answer(machines_section(SAMPLE_SNAPSHOT)["MC-001"]),
-)
-def read_machine(
-    snapshot: RequestedSnapshot,
-    machine_id: Annotated[str, Path(openapi_examples=example_value("MC-001"))],
-) -> dict[str, Any]:
+def _machine_figures(snapshot: PlantSnapshot, machine_id: str) -> dict[str, Any]:
     machines = machines_section(snapshot)
     if machine_id not in machines:
         raise ApiError(404, "machine_not_found", f"This Analysis has no Machine '{machine_id}'")
@@ -179,28 +170,89 @@ def read_machine(
     return figures
 
 
-@router.get(
-    "/analyses/{analysis_id}/products",
-    summary="Read every Product",
-    response_model=dict[str, ProductFigures],
-    responses=example_answer(products_section(SAMPLE_SNAPSHOT)),
-)
-def read_products(snapshot: RequestedSnapshot) -> dict[str, Any]:
-    return products_section(snapshot)
-
-
-@router.get(
-    "/analyses/{analysis_id}/products/{product_id:path}",
-    summary="Read one Product",
-    response_model=ProductFigures,
-    responses=example_answer(products_section(SAMPLE_SNAPSHOT)["PRD-001"]),
-)
-def read_product(
-    snapshot: RequestedSnapshot,
-    product_id: Annotated[str, Path(openapi_examples=example_value("PRD-001"))],
-) -> dict[str, Any]:
+def _product_figures(snapshot: PlantSnapshot, product_id: str) -> dict[str, Any]:
     products = products_section(snapshot)
     if product_id not in products:
         raise ApiError(404, "product_not_found", f"This Analysis has no Product '{product_id}'")
     figures: dict[str, Any] = products[product_id]
     return figures
+
+
+@router.get(
+    "/machines/{analysis_id}",
+    summary="List the Machines",
+    response_model=dict[str, MachineTotals],
+    responses=example_answer(machine_totals_section(SAMPLE_SNAPSHOT)),
+)
+def read_machines(snapshot: RequestedSnapshot) -> dict[str, Any]:
+    return machine_totals_section(snapshot)
+
+
+# IDs come from uploaded files and may contain a slash. `:path` accepts the rest of the address,
+# whether the slash is encoded or not, because servers decode `%2F` before routes are matched.
+# So the longer addresses must come first, or their ends would be read as part of the ID.
+@router.get(
+    "/machines/{analysis_id}/{machine_id:path}/products/{product_id:path}",
+    summary="Read one Product on one Machine",
+    response_model=ProductOnMachine,
+    responses=example_answer(product_on_machine_section(SAMPLE_SNAPSHOT, "MC-001", "PRD-001")),
+)
+def read_product_on_machine(
+    snapshot: RequestedSnapshot, machine_id: MachineId, product_id: ProductId
+) -> dict[str, Any]:
+    if product_id not in _machine_figures(snapshot, machine_id)["products"]:
+        message = f"Machine '{machine_id}' made no Product '{product_id}'"
+        raise ApiError(404, "product_not_found", message)
+    return product_on_machine_section(snapshot, machine_id, product_id)
+
+
+@router.get(
+    "/machines/{analysis_id}/{machine_id:path}/products",
+    summary="List the Products of one Machine",
+    response_model=dict[str, ProductionShare],
+    responses=example_answer(_machine_figures(SAMPLE_SNAPSHOT, "MC-001")["products"]),
+)
+def read_products_of_machine(snapshot: RequestedSnapshot, machine_id: MachineId) -> dict[str, Any]:
+    products: dict[str, Any] = _machine_figures(snapshot, machine_id)["products"]
+    return products
+
+
+@router.get(
+    "/machines/{analysis_id}/{machine_id:path}",
+    summary="Read one Machine with its Products",
+    response_model=MachineFigures,
+    responses=example_answer(_machine_figures(SAMPLE_SNAPSHOT, "MC-001")),
+)
+def read_machine(snapshot: RequestedSnapshot, machine_id: MachineId) -> dict[str, Any]:
+    return _machine_figures(snapshot, machine_id)
+
+
+@router.get(
+    "/products/{analysis_id}",
+    summary="List the Products",
+    response_model=dict[str, OutputCounts],
+    responses=example_answer(product_totals_section(SAMPLE_SNAPSHOT)),
+)
+def read_products(snapshot: RequestedSnapshot) -> dict[str, Any]:
+    return product_totals_section(snapshot)
+
+
+@router.get(
+    "/products/{analysis_id}/{product_id:path}/machines",
+    summary="List the Machines that made one Product",
+    response_model=dict[str, ProductionShare],
+    responses=example_answer(_product_figures(SAMPLE_SNAPSHOT, "PRD-001")["machines"]),
+)
+def read_machines_of_product(snapshot: RequestedSnapshot, product_id: ProductId) -> dict[str, Any]:
+    machines: dict[str, Any] = _product_figures(snapshot, product_id)["machines"]
+    return machines
+
+
+@router.get(
+    "/products/{analysis_id}/{product_id:path}",
+    summary="Read one Product with its Machines",
+    response_model=ProductFigures,
+    responses=example_answer(_product_figures(SAMPLE_SNAPSHOT, "PRD-001")),
+)
+def read_product(snapshot: RequestedSnapshot, product_id: ProductId) -> dict[str, Any]:
+    return _product_figures(snapshot, product_id)

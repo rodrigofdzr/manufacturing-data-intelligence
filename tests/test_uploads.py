@@ -63,10 +63,13 @@ def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> No
         "parts/{id}",
         "audit/summary/{id}",
         "audit/invalid-rows/{id}",
-        "analyses/{id}/machines",
-        "analyses/{id}/machines/MC-008",
-        "analyses/{id}/products",
-        "analyses/{id}/products/PRD-001",
+        "machines/{id}",
+        "machines/{id}/MC-008",
+        "machines/{id}/MC-008/products",
+        "machines/{id}/MC-008/products/PRD-001",
+        "products/{id}",
+        "products/{id}/PRD-001",
+        "products/{id}/PRD-001/machines",
     ):
         uploaded = client.get(f"{API}/{address.format(id=analysis_id)}")
         assert uploaded.status_code == 200
