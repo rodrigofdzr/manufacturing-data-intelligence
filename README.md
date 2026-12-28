@@ -232,13 +232,13 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 360 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 363 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
 | Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 149 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
+| API | 152 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
 | Page | 33 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
 

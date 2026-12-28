@@ -6,6 +6,7 @@ The documented examples are taken from the built-in sample, so they are always r
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
+from starlette.convertors import PathConvertor, register_url_convertor
 
 from manufacturing_data_intelligence.api.dependencies import RequestedSnapshot
 from manufacturing_data_intelligence.api.documentation import (
@@ -162,11 +163,23 @@ MachineId = Annotated[str, Path(openapi_examples=example_value("MC-001"))]
 ProductId = Annotated[str, Path(openapi_examples=example_value("PRD-001"))]
 
 
-def _machine_figures(snapshot: PlantSnapshot, machine_id: str) -> dict[str, Any]:
-    machines = machines_section(snapshot)
-    if machine_id not in machines:
+class _ShortestPath(PathConvertor):
+    """Like `:path`, but stops at the first place where the rest of the address fits."""
+
+    regex = ".*?"
+
+
+register_url_convertor("shortest_path", _ShortestPath())
+
+
+def _check_machine(snapshot: PlantSnapshot, machine_id: str) -> None:
+    if machine_id not in snapshot.machines:
         raise ApiError(404, "machine_not_found", f"This Analysis has no Machine '{machine_id}'")
-    figures: dict[str, Any] = machines[machine_id]
+
+
+def _machine_figures(snapshot: PlantSnapshot, machine_id: str) -> dict[str, Any]:
+    _check_machine(snapshot, machine_id)
+    figures: dict[str, Any] = machines_section(snapshot)[machine_id]
     return figures
 
 
@@ -191,8 +204,9 @@ def read_machines(snapshot: RequestedSnapshot) -> dict[str, Any]:
 # IDs come from uploaded files and may contain a slash. `:path` accepts the rest of the address,
 # whether the slash is encoded or not, because servers decode `%2F` before routes are matched.
 # So the longer addresses must come first, or their ends would be read as part of the ID.
+# The Machine ends at the first `/products/`, so that every Product ID works here.
 @router.get(
-    "/machines/{analysis_id}/{machine_id:path}/products/{product_id:path}",
+    "/machines/{analysis_id}/{machine_id:shortest_path}/products/{product_id:path}",
     summary="Read one Product on one Machine",
     response_model=ProductOnMachine,
     responses=example_answer(product_on_machine_section(SAMPLE_SNAPSHOT, "MC-001", "PRD-001")),
@@ -200,7 +214,8 @@ def read_machines(snapshot: RequestedSnapshot) -> dict[str, Any]:
 def read_product_on_machine(
     snapshot: RequestedSnapshot, machine_id: MachineId, product_id: ProductId
 ) -> dict[str, Any]:
-    if product_id not in _machine_figures(snapshot, machine_id)["products"]:
+    _check_machine(snapshot, machine_id)
+    if product_id not in snapshot.machines[machine_id].outputs_by_product:
         message = f"Machine '{machine_id}' made no Product '{product_id}'"
         raise ApiError(404, "product_not_found", message)
     return product_on_machine_section(snapshot, machine_id, product_id)
