@@ -2,7 +2,7 @@
 -- First replace every API_IDENTITY_NAME with the name of the API's managed identity.
 -- Running it again changes nothing.
 
--- Only the server's Microsoft Entra administrator can add a user from Microsoft Entra ID.
+-- Adding this user only works while signed in with a Microsoft Entra account, not a password login.
 IF DATABASE_PRINCIPAL_ID(N'API_IDENTITY_NAME') IS NULL
     CREATE USER [API_IDENTITY_NAME] FROM EXTERNAL PROVIDER;
 
