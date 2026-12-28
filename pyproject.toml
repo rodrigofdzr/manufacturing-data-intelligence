@@ -6,6 +6,7 @@ requires-python = ">=3.13"
 dependencies = [
     "anyio>=4.16.0",
     "fastapi>=0.169.1",
+    "mssql-python>=1.20.0",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
     "scalar-fastapi>=1.15.0",
@@ -41,4 +42,5 @@ files = ["src", "tests"]
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
+markers = ["sql: uses a real SQL Server or its driver"]
 strict = true

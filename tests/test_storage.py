@@ -22,10 +22,12 @@ NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
 HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 
 
-@pytest.fixture(params=[InMemorySnapshotStore])
+@pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.sql)])
 def store(request: pytest.FixtureRequest) -> SnapshotStore:
-    empty_store: SnapshotStore = request.param()
-    return empty_store
+    if request.param == "memory":
+        return InMemorySnapshotStore()
+    sql_store: SnapshotStore = request.getfixturevalue("sql_store")
+    return sql_store
 
 
 def snapshot_of(file_name: str) -> PlantSnapshot:
@@ -50,6 +52,62 @@ def test_unknown_id_is_not_found(store: SnapshotStore) -> None:
     store.save("first", snapshot_of("first.csv"), created_at=NOW)
 
     assert store.find("other") is None
+
+
+def test_upper_and_lower_case_ids_are_different(store: SnapshotStore) -> None:
+    store.save("abc", snapshot_of("first.csv"), created_at=NOW)
+
+    assert store.find("ABC") is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "'); DROP TABLE dbo.analysis_snapshots; --",
+        '100% %(id)s ? {0} \\ "',
+        "Prensa n.º 1, 冲压机 🏭",
+        "line\nbreak\ttab\x00nothing",
+    ],
+)
+def test_any_text_is_kept_as_it_is(store: SnapshotStore, text: str) -> None:
+    record = {
+        "Timestamp": "2026-01-01 08:00:00",
+        "Machine ID": f"M {text}",
+        "Product ID": f"P {text}",
+        "Cycle Time": text,
+        "Production Status": "Completed",
+        "Defect Count": 0,
+        "Temperature": 40,
+    }
+    records = [record, {**record, "Cycle Time": 10.0}]
+    snapshot = analyze_file(BytesIO(json.dumps(records).encode()), "a.json", NOW)
+    assert snapshot.invalid_rows[0].errors[-1].raw_value == text
+
+    store.save("first", snapshot, created_at=NOW)
+
+    assert store.find("first") == snapshot
+
+
+@pytest.mark.parametrize("file_name", ["%(id)s '; --.csv", "é" * 251 + ".csv", "🏭" * 251 + ".csv"])
+def test_any_file_name_an_upload_may_have_is_kept(store: SnapshotStore, file_name: str) -> None:
+    store.save("first", snapshot_of(file_name), created_at=NOW)
+
+    found = store.find("first")
+
+    assert found is not None
+    assert found.metadata.source_file == file_name
+
+
+def test_large_analysis_is_kept_whole(store: SnapshotStore) -> None:
+    # As many errors as an upload may have, each with a long value: about 14 MB of JSON.
+    rows = [f"2026-01-01 08:00:00,M,P,{'x' * 500}{n},Completed,0,40" for n in range(20_000)]
+    content = "\n".join([HEADER, *rows]).encode()
+    snapshot = analyze_file(BytesIO(content), "large.csv", NOW)
+    assert len(json.dumps(snapshot.to_dict())) > 10_000_000
+
+    store.save("first", snapshot, created_at=NOW)
+
+    assert store.find("first") == snapshot
 
 
 def test_each_analysis_gets_its_own_id(store: SnapshotStore) -> None:
@@ -89,8 +147,10 @@ def test_nothing_is_lost_when_many_requests_run_at_once(store: SnapshotStore) ->
         snapshot = snapshot_of(f"{number}.csv")
         return store.find(keep_analysis(store, snapshot, now=NOW)) == snapshot
 
+    # Mistakes in the in-memory version only show up after many uploads. SQL is much slower.
+    uploads = 400 if isinstance(store, InMemorySnapshotStore) else 40
     with ThreadPoolExecutor(max_workers=20) as threads:
-        assert all(threads.map(upload_and_read, range(400)))
+        assert all(threads.map(upload_and_read, range(uploads)))
 
 
 # Only the in-memory version has a size limit. A database has its own.
