@@ -100,7 +100,7 @@ def test_average_cycle_time_is_empty_when_every_cycle_is_downtime(tmp_path: Path
 def test_error_rate_is_the_share_of_invalid_records() -> None:
     snapshot = PlantSnapshot(
         BatchMetadata("production.csv", GENERATED_AT),
-        audit=IngestionAudit(valid_records=7, invalid_records=1),
+        ingestion_audit=IngestionAudit(valid_records=7, invalid_records=1),
     )
 
     assert metrics.error_rate_percentage(snapshot) == 12.5

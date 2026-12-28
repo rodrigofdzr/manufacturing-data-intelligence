@@ -6,14 +6,15 @@ from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, Product
 
 
 def total_records(snapshot: PlantSnapshot) -> int:
-    return snapshot.audit.valid_records + snapshot.audit.invalid_records
+    audit = snapshot.ingestion_audit
+    return audit.valid_records + audit.invalid_records
 
 
 def error_rate_percentage(snapshot: PlantSnapshot) -> float:
     records = total_records(snapshot)
     if records == 0:
         return 0.0
-    return snapshot.audit.invalid_records / records * 100
+    return snapshot.ingestion_audit.invalid_records / records * 100
 
 
 def average_cycle_time(snapshot: PlantSnapshot) -> float | None:
