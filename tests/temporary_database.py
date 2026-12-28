@@ -1,6 +1,10 @@
 """A real database for the tests, set up with the same scripts as the one in Azure."""
 
+import socket
+from contextlib import suppress
 from pathlib import Path
+from socketserver import BaseRequestHandler, ThreadingTCPServer
+from threading import Thread
 from typing import Any
 from uuid import uuid4
 
@@ -17,7 +21,7 @@ class TemporaryDatabase:
 
     def __init__(self, server: str) -> None:
         """Take the connection string of an administrator of the test server."""
-        self._server = server
+        self.server = server
         self.name = f"mdi_test_{uuid4().hex}"
         # The local server has no managed identities, so a login with a password stands in.
         self.api_user = f"{self.name}_api"
@@ -31,7 +35,7 @@ class TemporaryDatabase:
     @property
     def api_connection_string(self) -> SecretStr:
         login = {"Database": self.name, "UID": self.api_user, "PWD": self._api_password}
-        return SecretStr(_with_changes(self._server, login))
+        return SecretStr(_with_changes(self.server, login))
 
     def create_table(self) -> None:
         self.run(CREATE_TABLE)
@@ -41,7 +45,7 @@ class TemporaryDatabase:
 
     def run(self, sql: str) -> list[tuple[Any, ...]]:
         """Run a statement as an administrator, and return its rows if it has any."""
-        with mssql_python.connect(_with_changes(self._server, {"Database": self.name})) as db:
+        with mssql_python.connect(_with_changes(self.server, {"Database": self.name})) as db:
             cursor = db.cursor().execute(sql)
             return [tuple(row) for row in cursor.fetchall()] if cursor.description else []
 
@@ -52,11 +56,55 @@ class TemporaryDatabase:
 
     def _run_on_server(self, sql: str) -> None:
         # Databases can't be created or dropped inside a transaction.
-        with mssql_python.connect(self._server, autocommit=True) as db:
+        with mssql_python.connect(self.server, autocommit=True) as db:
             db.cursor().execute(sql)
 
 
 def _with_changes(connection_string: str, changes: dict[str, str]) -> str:
-    """Replace or add parts of a connection string. It only handles simple ones, without quotes."""
-    parts = dict(part.split("=", 1) for part in connection_string.split(";") if part)
-    return ";".join(f"{name}={value}" for name, value in (parts | changes).items())
+    parts = _parts(connection_string) | changes
+    return ";".join(f"{name}={value}" for name, value in parts.items())
+
+
+def _parts(connection_string: str) -> dict[str, str]:
+    """Split a connection string. It only handles simple ones, without quotes."""
+    return dict(part.split("=", 1) for part in connection_string.split(";") if part)
+
+
+class Door(ThreadingTCPServer):
+    """Stands between the API and the test server. While closed, it hangs up on everybody.
+
+    To the API, that looks like a database that is paused or can't be reached.
+    """
+
+    daemon_threads = True
+
+    def __init__(self, server: str) -> None:
+        super().__init__(("127.0.0.1", 0), _Visit)
+        host, port = _parts(server)["Server"].split(",")
+        self.behind = (host, int(port))
+        self.is_open = False
+        self.visits = 0
+        Thread(target=self.serve_forever, daemon=True).start()
+
+    def connection_string(self, database: TemporaryDatabase) -> SecretStr:
+        address = {"Server": f"127.0.0.1,{self.server_address[1]}"}
+        return SecretStr(_with_changes(database.api_connection_string.get_secret_value(), address))
+
+
+class _Visit(BaseRequestHandler):
+    server: Door
+
+    def handle(self) -> None:
+        self.server.visits += 1
+        if not self.server.is_open:
+            return
+        with socket.create_connection(self.server.behind) as database:
+            Thread(target=_copy, args=(database, self.request), daemon=True).start()
+            _copy(self.request, database)
+
+
+def _copy(source: socket.socket, target: socket.socket) -> None:
+    with suppress(OSError):
+        while data := source.recv(65536):
+            target.sendall(data)
+        target.shutdown(socket.SHUT_WR)

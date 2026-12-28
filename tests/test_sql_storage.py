@@ -1,13 +1,21 @@
 """What only the SQL version does: its scripts, its permissions, and a database that is away."""
 
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from time import monotonic, sleep
 
 import mssql_python
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
+from manufacturing_data_intelligence.api.app import create_app
+from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
+from manufacturing_data_intelligence.api.storage import StorageUnavailableError, keep_analysis
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
-from temporary_database import TemporaryDatabase
+from temporary_database import Door, TemporaryDatabase
 
 pytestmark = pytest.mark.sql
 
@@ -65,3 +73,94 @@ def test_api_may_not_do_anything_it_does_not_need(
         mssql_python.connect(database.api_connection_string.get_secret_value()) as connection,
     ):
         connection.cursor().execute(statement)
+
+
+ANALYSES = "/api/v1/analyses"
+UPLOAD = {"file": ("a.json", b"[]")}
+
+
+def retry(times: int, wait: float) -> mssql_python.RetryPolicy:
+    return mssql_python.RetryPolicy(times, backoff="fixed", base_delay=wait, jitter=False)
+
+
+def test_failed_save_gives_no_id_and_leaves_nothing_behind(
+    database: TemporaryDatabase, sql_store: SqlSnapshotStore
+) -> None:
+    database.run(f"DENY INSERT ON dbo.analysis_snapshots TO {database.api_user}")
+
+    with pytest.raises(StorageUnavailableError):
+        keep_analysis(sql_store, SNAPSHOT, now=NOW)
+
+    assert database.run("SELECT COUNT(*) FROM dbo.analysis_snapshots") == [(0,)]
+
+
+def test_upload_waits_until_the_database_is_awake(database: TemporaryDatabase, door: Door) -> None:
+    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(20, wait=0.5))
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+    # `with` makes all requests share one event loop, as they do on a real server.
+    with client, ThreadPoolExecutor() as threads:
+        upload = threads.submit(client.post, ANALYSES, files=UPLOAD)
+        while door.visits < 2:
+            sleep(0.05)
+
+        # The driver is not written in Python. If it held on to Python's lock, these would stop.
+        started = monotonic()
+        for address in ("/health", "/docs", f"{ANALYSES}/sample/metadata"):
+            assert client.get(address).status_code == 200
+        assert monotonic() - started < 2
+        assert not upload.done()
+
+        door.is_open = True
+        created = upload.result(timeout=30)
+        assert created.status_code == 201
+        assert client.get(created.headers["location"]).status_code == 200
+
+
+def test_database_that_stays_away_gives_503(database: TemporaryDatabase, door: Door) -> None:
+    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(3, wait=0))
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+
+    response = client.post(ANALYSES, files=UPLOAD)
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "storage_unavailable"
+    assert door.visits == 3
+
+
+def test_others_do_not_wait_again_right_after_a_long_wait(
+    database: TemporaryDatabase, door: Door
+) -> None:
+    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(3, wait=0))
+    with pytest.raises(StorageUnavailableError):
+        store.find("first")
+
+    with pytest.raises(StorageUnavailableError):
+        store.find("first")
+    visits_when_away = door.visits
+    door.is_open = True
+
+    assert visits_when_away == 3 + 1
+    assert store.find("first") is None
+
+
+@pytest.mark.parametrize(
+    "connection_string",
+    [
+        # A password with a semicolon, which must be in braces. The driver repeats what follows it.
+        "Server=127.0.0.1,1;UID=private-user;PWD=private;private-password",
+        "Server=127.0.0.1,1;UID=private-user;PWD=private-password;private-word=1",
+    ],
+)
+def test_nothing_from_the_connection_string_is_shown(
+    connection_string: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    store = SqlSnapshotStore(SecretStr(connection_string))
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+
+    response = client.post(ANALYSES, files=UPLOAD)
+
+    assert response.status_code == 503
+    assert "private" not in response.text
+    assert "The database can't be used" in caplog.text
+    assert "private" not in caplog.text

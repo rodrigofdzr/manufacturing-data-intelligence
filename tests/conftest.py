@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import pytest
 
 from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
-from temporary_database import TemporaryDatabase
+from temporary_database import Door, TemporaryDatabase
 
 TEST_SERVER = "TEST_SQL_SERVER"
 
@@ -38,3 +38,12 @@ def sql_store(database: TemporaryDatabase) -> SqlSnapshotStore:
     database.grant_access()
     database.run("DELETE FROM dbo.analysis_snapshots")
     return SqlSnapshotStore(database.api_connection_string)
+
+
+@pytest.fixture
+def door(database: TemporaryDatabase, sql_store: SqlSnapshotStore) -> Iterator[Door]:
+    """Return a closed door to a database that is otherwise ready to use."""
+    door = Door(database.server)
+    yield door
+    door.shutdown()
+    door.server_close()
