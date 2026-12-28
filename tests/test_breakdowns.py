@@ -74,3 +74,15 @@ def test_parts_and_defects_by_product(snapshot: PlantSnapshot) -> None:
         ("PRD-002", 0),
         ("PRD-003", 0),
     ]
+
+
+def test_average_cycle_time_of_one_machine_leaves_out_its_downtime(snapshot: PlantSnapshot) -> None:
+    assert metrics.average_cycle_time(snapshot, "MC-001") == 15.0
+    assert metrics.average_cycle_time(snapshot, "MC-002") == 15.0
+    assert metrics.average_cycle_time(snapshot, "MC-004") is None
+
+
+def test_average_cycle_time_of_an_unknown_machine_is_an_error(snapshot: PlantSnapshot) -> None:
+    # None would look like a machine that was always in Downtime.
+    with pytest.raises(KeyError):
+        metrics.average_cycle_time(snapshot, "MC-999")

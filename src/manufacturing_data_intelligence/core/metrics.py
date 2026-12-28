@@ -30,9 +30,15 @@ def error_rate_percentage(snapshot: PlantSnapshot) -> float:
     return invalid_records(snapshot) / records * 100
 
 
-def average_cycle_time(snapshot: PlantSnapshot) -> float | None:
-    """Return None, not zero, when there are no cycles to average."""
-    machines = snapshot.machines.values()
+def average_cycle_time(snapshot: PlantSnapshot, machine_id: str | None = None) -> float | None:
+    """Average the whole plant, or one Machine if its ID is given.
+
+    Return None, not zero, when there are no cycles to average. An unknown ID raises KeyError.
+    """
+    if machine_id is None:
+        machines = list(snapshot.machines.values())
+    else:
+        machines = [snapshot.machines[machine_id]]
     count = sum(machine.cycle_time_count for machine in machines)
     if count == 0:
         return None
