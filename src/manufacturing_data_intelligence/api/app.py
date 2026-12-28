@@ -33,6 +33,10 @@ def create_app(settings: Settings | None = None, store: SnapshotStore | None = N
     refuse_large_requests(app)
     # Added last, so that it also covers the answers of everything above.
     app.add_middleware(
-        CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET"]
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_methods=["GET", "POST"],
+        # Browsers hide this header from the page unless it is named here.
+        expose_headers=["Location"],
     )
     return app

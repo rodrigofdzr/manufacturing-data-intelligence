@@ -2,7 +2,10 @@
 
 import asyncio
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +14,8 @@ from httpx2 import ASGITransport, AsyncClient, Response
 from manufacturing_data_intelligence.api.app import create_app
 from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.settings import Settings
+from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore
+from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 ANALYSES = "/api/v1/analyses"
@@ -265,3 +270,80 @@ def test_large_upload_is_refused_without_reading_all_of_it(
     # Without this header, the page couldn't show the reason.
     assert response.headers["access-control-allow-origin"] == "https://page.example"
     assert megabytes_read <= most_megabytes_read
+
+
+def test_analyses_cannot_be_listed(client: TestClient) -> None:
+    client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)})
+
+    response = client.get(ANALYSES)
+
+    assert response.status_code == 405
+    assert response.json() == {"code": "method_not_allowed", "message": "Method Not Allowed"}
+
+
+def test_page_may_upload_and_read_the_new_address() -> None:
+    client = TestClient(create_app(Settings(allowed_origins=["https://page.example"])))
+    page = {"Origin": "https://page.example"}
+
+    # Browsers ask first when the page does something unusual, such as showing upload progress.
+    question = client.options(ANALYSES, headers={**page, "Access-Control-Request-Method": "POST"})
+    created = client.post(ANALYSES, files={"file": ("a.csv", SMALL_FILE)}, headers=page)
+
+    assert question.status_code == 200
+    assert "POST" in question.headers["access-control-allow-methods"]
+    assert created.headers["access-control-allow-origin"] == "https://page.example"
+    # Browsers hide this header from the page unless the API names it.
+    assert created.headers["access-control-expose-headers"] == "Location"
+
+
+class BrokenStore:
+    """Fails on every use, like a database that can't be reached."""
+
+    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+        raise ConnectionError
+
+    def find(self, analysis_id: str) -> PlantSnapshot | None:
+        raise ConnectionError
+
+    def delete_created_before(self, moment: datetime) -> None:
+        raise ConnectionError
+
+
+@pytest.mark.parametrize("address", ["metadata", "metrics/summary", "audit/invalid-rows"])
+def test_sample_never_needs_storage(address: str) -> None:
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    assert client.get(f"{ANALYSES}/sample/{address}").status_code == 200
+
+
+class SlowStore(InMemorySnapshotStore):
+    """Holds an upload until the test lets it continue."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reached = Event()
+        self.may_continue = Event()
+
+    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+        self.reached.set()
+        assert self.may_continue.wait(timeout=5)
+        super().save(analysis_id, snapshot, created_at)
+
+
+def test_other_requests_are_answered_during_an_upload() -> None:
+    store = SlowStore()
+    # `with` makes both requests share one event loop, as they do on a real server.
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+    with client, ThreadPoolExecutor() as threads:
+        upload = threads.submit(
+            client.post, ANALYSES, files={"file": ("production.csv", SMALL_FILE)}
+        )
+        assert store.reached.wait(timeout=5)
+
+        health = client.get("/health")
+        upload_was_running = not upload.done()
+        store.may_continue.set()
+
+        assert health.status_code == 200
+        assert upload_was_running
+        assert upload.result().status_code == 201
