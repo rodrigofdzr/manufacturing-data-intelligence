@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from manufacturing_data_intelligence.api.dependencies import Store
+from manufacturing_data_intelligence.api.dependencies import CurrentSettings, Store
 from manufacturing_data_intelligence.api.documentation import example_answer, example_error
 from manufacturing_data_intelligence.api.errors import FILE_TOO_LARGE, MISSING_FILE, ApiError
 from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
@@ -44,7 +44,7 @@ router = APIRouter(tags=["Analyses"])
         ),
         **example_error(
             422,
-            "Unusable File, or no file at all",
+            "Unusable File, a file with too many errors, or no file at all",
             "unusable_file",
             "Missing required columns: Cycle Time, Temperature.",
         ),
@@ -54,6 +54,7 @@ def create_analysis(
     request: Request,
     file: Annotated[UploadFile, File(description="A CSV or JSON file of at most 10 MB")],
     store: Store,
+    settings: CurrentSettings,
 ) -> JSONResponse:
     if (file.size or 0) > MAX_FILE_BYTES:
         raise ApiError(413, "content_too_large", FILE_TOO_LARGE)
@@ -61,7 +62,9 @@ def create_analysis(
     if not file_name:
         raise ApiError(422, "invalid_request", MISSING_FILE)
     now = datetime.now(UTC).replace(microsecond=0)
-    snapshot = analyze_file(file.file, file_name, generated_at=now)
+    snapshot = analyze_file(
+        file.file, file_name, generated_at=now, max_field_errors=settings.max_field_errors
+    )
     analysis_id = keep_analysis(store, snapshot, now)
     # There is nothing at the ID itself, so point to the whole Results Report.
     location = request.app.url_path_for("read_summary", analysis_id=analysis_id)

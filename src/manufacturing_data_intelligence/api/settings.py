@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import PositiveInt, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -13,6 +13,10 @@ class Settings(BaseSettings):
 
     # NoDecode stops pydantic-settings from expecting JSON, so the validator gets the plain text.
     allowed_origins: Annotated[list[str], NoDecode] = []
+
+    # Every error of an uploaded file is saved and returned. Without a limit, a small file with
+    # nothing but errors would need more memory than the API has.
+    max_field_errors: PositiveInt = 20_000
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

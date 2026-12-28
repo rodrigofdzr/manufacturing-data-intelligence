@@ -7,3 +7,16 @@ class UnusableFileError(Exception):
 
 class UnsupportedFileTypeError(Exception):
     """The file is of a type we don't read. Separate, because nothing is wrong with the file."""
+
+
+class TooManyErrorsError(Exception):
+    """The file has more Field Errors than the caller allows. Separate, because the limit is theirs.
+
+    Every error is kept to be reported, so without a limit a small file can fill the memory.
+    """
+
+    def __init__(self, max_field_errors: int) -> None:
+        super().__init__(
+            f"The file has more than {max_field_errors:,} errors, so it was not analyzed. "
+            "Check that its columns and values have the right format."
+        )

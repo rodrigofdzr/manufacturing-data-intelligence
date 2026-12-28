@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None, store: SnapshotStore | None = N
         docs_url=None,
         redoc_url=None,
     )
+    app.state.settings = settings
     app.state.store = InMemorySnapshotStore() if store is None else store
     register_error_handlers(app)
     add_documentation_page(app)

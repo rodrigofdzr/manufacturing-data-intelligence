@@ -347,3 +347,21 @@ def test_other_requests_are_answered_during_an_upload() -> None:
         assert health.status_code == 200
         assert upload_was_running
         assert upload.result().status_code == 201
+
+
+def test_file_with_too_many_errors_is_refused_and_not_saved() -> None:
+    # The default is written out here, so that changing it by accident fails this test.
+    assert Settings().max_field_errors == 20_000
+    settings = Settings(allowed_origins=[], max_field_errors=7)
+    client = TestClient(create_app(settings, BrokenStore()))
+
+    response = client.post(ANALYSES, files={"file": ("a.csv", f"{HEADER}\n,\n,\n".encode())})
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "too_many_errors",
+        "message": (
+            "The file has more than 7 errors, so it was not analyzed. "
+            "Check that its columns and values have the right format."
+        ),
+    }

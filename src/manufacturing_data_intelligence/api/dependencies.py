@@ -7,8 +7,17 @@ from fastapi import Depends, Path, Request
 from manufacturing_data_intelligence.api.documentation import example_value
 from manufacturing_data_intelligence.api.errors import ApiError
 from manufacturing_data_intelligence.api.sample import SAMPLE_ID, SAMPLE_SNAPSHOT
+from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.api.storage import SnapshotStore
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+
+
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+CurrentSettings = Annotated[Settings, Depends(get_settings)]
 
 
 def get_store(request: Request) -> SnapshotStore:

@@ -5,6 +5,7 @@ from typing import BinaryIO
 
 from manufacturing_data_intelligence.core.data_errors import InvalidRow
 from manufacturing_data_intelligence.core.events import CycleEvent
+from manufacturing_data_intelligence.core.file_errors import TooManyErrorsError
 from manufacturing_data_intelligence.core.readers import read_rows
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 from manufacturing_data_intelligence.core.validation import (
@@ -21,19 +22,26 @@ def analyze_file(
     file_name: str,
     generated_at: datetime,
     rules: ValidationRules = DEFAULT_RULES,
+    max_field_errors: int | None = None,
 ) -> PlantSnapshot:
-    """Take an open file, not a path, so that an upload doesn't have to be saved first."""
+    """Take an open file, not a path, so that an upload doesn't have to be saved first.
+
+    With a maximum, stop with TooManyErrorsError as soon as the file has more errors than that.
+    """
     snapshot = PlantSnapshot(BatchMetadata(file_name, generated_at))
     seen_keys = set()
+    field_errors = 0
     for row_number, row in enumerate(read_rows(file, file_name), start=1):
         result = parse_cycle_event(row, rules)
-        if not isinstance(result, CycleEvent):
-            snapshot.record_invalid_row(InvalidRow(row_number, tuple(result)))
-            continue
-        key = duplicate_key(result, rules)
-        if key in seen_keys:
-            snapshot.record_invalid_row(InvalidRow(row_number, (duplicate_error(row, rules),)))
-            continue
-        seen_keys.add(key)
-        snapshot.record_cycle(result)
+        if isinstance(result, CycleEvent):
+            key = duplicate_key(result, rules)
+            if key not in seen_keys:
+                seen_keys.add(key)
+                snapshot.record_cycle(result)
+                continue
+            result = [duplicate_error(row, rules)]
+        snapshot.record_invalid_row(InvalidRow(row_number, tuple(result)))
+        field_errors += len(result)
+        if max_field_errors is not None and field_errors > max_field_errors:
+            raise TooManyErrorsError(max_field_errors)
     return snapshot

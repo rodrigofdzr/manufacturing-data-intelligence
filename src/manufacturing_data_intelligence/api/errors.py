@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 
 from manufacturing_data_intelligence.api.schemas import ErrorResponse
 from manufacturing_data_intelligence.core.file_errors import (
+    TooManyErrorsError,
     UnsupportedFileTypeError,
     UnusableFileError,
 )
@@ -40,6 +41,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(UnusableFileError)
     def handle_unusable_file(request: Request, error: UnusableFileError) -> JSONResponse:
         return error_response(422, "unusable_file", str(error))
+
+    @app.exception_handler(TooManyErrorsError)
+    def handle_too_many_errors(request: Request, error: TooManyErrorsError) -> JSONResponse:
+        return error_response(422, "too_many_errors", str(error))
 
     @app.exception_handler(HTTPException)
     def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:

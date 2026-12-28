@@ -11,6 +11,7 @@ import pytest
 
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.file_errors import (
+    TooManyErrorsError,
     UnsupportedFileTypeError,
     UnusableFileError,
 )
@@ -280,3 +281,39 @@ def test_file_stays_open_for_its_owner() -> None:
         file = BytesIO(content.encode("utf-8"))
         analyze_file(file, file_name, GENERATED_AT)
         assert not file.closed
+
+
+# Two Field Errors in one row, and a Duplicate Record with one.
+FOUR_ERRORS = f"{HEADER}\n{ROW}\n,MC-001,PRD-001,x,Completed,0,40\n{ROW}\n{ROW}\n"
+
+
+def test_number_of_field_errors_can_be_limited() -> None:
+    file = BytesIO(FOUR_ERRORS.encode("utf-8"))
+
+    with pytest.raises(TooManyErrorsError) as raised:
+        analyze_file(file, "a.csv", GENERATED_AT, max_field_errors=3)
+
+    assert str(raised.value) == (
+        "The file has more than 3 errors, so it was not analyzed. "
+        "Check that its columns and values have the right format."
+    )
+
+
+def test_exactly_the_allowed_number_of_field_errors_is_accepted() -> None:
+    file = BytesIO(FOUR_ERRORS.encode("utf-8"))
+
+    snapshot = analyze_file(file, "a.csv", GENERATED_AT, max_field_errors=4)
+
+    assert sum(metrics.errors_by_code(snapshot).values()) == 4
+
+
+def test_field_errors_are_not_limited_by_default() -> None:
+    assert metrics.invalid_records(analyze(f"{HEADER}\n" + ",\n" * 30_000, "a.csv")) == 30_000
+
+
+def test_reading_stops_as_soon_as_there_are_too_many_errors() -> None:
+    # The unclosed quote would make the file unusable, but it is never reached.
+    file = BytesIO(f'{HEADER}\n,\n,\n"{ROW}'.encode())
+
+    with pytest.raises(TooManyErrorsError):
+        analyze_file(file, "a.csv", GENERATED_AT, max_field_errors=7)
