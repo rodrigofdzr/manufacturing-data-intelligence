@@ -46,8 +46,58 @@ def total_defects(snapshot: PlantSnapshot) -> int:
 def production_count_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
     """Count Good Parts only. Machines that made none are listed with zero."""
     return {
-        machine_id: sum(output.good_parts for output in machine.outputs_by_product.values())
-        for machine_id, machine in sorted(snapshot.machines.items())
+        machine_id: sum(output.good_parts for output in outputs.values())
+        for machine_id, outputs in _outputs_by_machine(snapshot).items()
+    }
+
+
+def total_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        machine_id: sum(output.total_parts for output in outputs.values())
+        for machine_id, outputs in _outputs_by_machine(snapshot).items()
+    }
+
+
+def defective_parts_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        machine_id: sum(output.defective_parts for output in outputs.values())
+        for machine_id, outputs in _outputs_by_machine(snapshot).items()
+    }
+
+
+def total_defects_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        machine_id: sum(output.total_defects for output in outputs.values())
+        for machine_id, outputs in _outputs_by_machine(snapshot).items()
+    }
+
+
+def production_count_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
+    """Count Good Parts only. Products that had none are listed with zero."""
+    return {
+        product_id: sum(output.good_parts for output in outputs.values())
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
+
+
+def total_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        product_id: sum(output.total_parts for output in outputs.values())
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
+
+
+def defective_parts_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        product_id: sum(output.defective_parts for output in outputs.values())
+        for product_id, outputs in _outputs_by_product(snapshot).items()
+    }
+
+
+def total_defects_by_product(snapshot: PlantSnapshot) -> dict[str, int]:
+    return {
+        product_id: sum(output.total_defects for output in outputs.values())
+        for product_id, outputs in _outputs_by_product(snapshot).items()
     }
 
 
@@ -66,3 +116,19 @@ def defective_parts(snapshot: PlantSnapshot) -> int:
 def _outputs(snapshot: PlantSnapshot) -> Iterator[ProductOutput]:
     for machine in snapshot.machines.values():
         yield from machine.outputs_by_product.values()
+
+
+def _outputs_by_machine(snapshot: PlantSnapshot) -> dict[str, dict[str, ProductOutput]]:
+    return {
+        machine_id: dict(sorted(machine.outputs_by_product.items()))
+        for machine_id, machine in sorted(snapshot.machines.items())
+    }
+
+
+def _outputs_by_product(snapshot: PlantSnapshot) -> dict[str, dict[str, ProductOutput]]:
+    """Regroup the machines' own counts, so both views add up the same numbers."""
+    outputs_by_product: dict[str, dict[str, ProductOutput]] = {}
+    for machine_id, outputs in _outputs_by_machine(snapshot).items():
+        for product_id, output in outputs.items():
+            outputs_by_product.setdefault(product_id, {})[machine_id] = output
+    return dict(sorted(outputs_by_product.items()))
