@@ -5,6 +5,9 @@ description = "Turns raw production-line records into trustworthy production fig
 requires-python = ">=3.13"
 dependencies = []
 
+[project.scripts]
+mdi = "manufacturing_data_intelligence.cli:main"
+
 [dependency-groups]
 dev = [
     "mypy>=2.5.0",
