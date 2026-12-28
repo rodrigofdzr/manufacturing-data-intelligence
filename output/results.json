@@ -1,0 +1,555 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-28T05:53:40+00:00",
+    "source_file": "sample_data.csv"
+  },
+  "metrics": {
+    "total_records": 2500,
+    "average_cycle_time": 60.67,
+    "total_defects": 382,
+    "production_count_by_machine": {
+      "MC-001": 259,
+      "MC-002": 271,
+      "MC-003": 262,
+      "MC-004": 265,
+      "MC-005": 266,
+      "MC-006": 257,
+      "MC-007": 279,
+      "MC-008": 277
+    },
+    "error_rate_percentage": 0.72
+  },
+  "parts": {
+    "total_parts": 2369,
+    "good_parts": 2136,
+    "defective_parts": 233
+  },
+  "data_quality": {
+    "valid_records": 2482,
+    "invalid_records": 18,
+    "errors_by_code": {
+      "missing_value": 9,
+      "invalid_format": 2,
+      "out_of_range": 6,
+      "unknown_value": 0,
+      "duplicate_record": 1
+    }
+  },
+  "machines": {
+    "MC-001": {
+      "total_parts": 288,
+      "good_parts": 259,
+      "defective_parts": 29,
+      "total_defects": 45,
+      "average_cycle_time": 51.87,
+      "products": {
+        "PRD-001": {
+          "good_parts": 51,
+          "defective_parts": 5,
+          "share_percentage": 19.69
+        },
+        "PRD-002": {
+          "good_parts": 52,
+          "defective_parts": 7,
+          "share_percentage": 20.08
+        },
+        "PRD-003": {
+          "good_parts": 50,
+          "defective_parts": 9,
+          "share_percentage": 19.31
+        },
+        "PRD-004": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 20.85
+        },
+        "PRD-005": {
+          "good_parts": 52,
+          "defective_parts": 3,
+          "share_percentage": 20.08
+        }
+      }
+    },
+    "MC-002": {
+      "total_parts": 300,
+      "good_parts": 271,
+      "defective_parts": 29,
+      "total_defects": 56,
+      "average_cycle_time": 54.28,
+      "products": {
+        "PRD-001": {
+          "good_parts": 53,
+          "defective_parts": 8,
+          "share_percentage": 19.56
+        },
+        "PRD-002": {
+          "good_parts": 59,
+          "defective_parts": 1,
+          "share_percentage": 21.77
+        },
+        "PRD-003": {
+          "good_parts": 58,
+          "defective_parts": 4,
+          "share_percentage": 21.4
+        },
+        "PRD-004": {
+          "good_parts": 52,
+          "defective_parts": 6,
+          "share_percentage": 19.19
+        },
+        "PRD-005": {
+          "good_parts": 49,
+          "defective_parts": 10,
+          "share_percentage": 18.08
+        }
+      }
+    },
+    "MC-003": {
+      "total_parts": 291,
+      "good_parts": 262,
+      "defective_parts": 29,
+      "total_defects": 50,
+      "average_cycle_time": 57.09,
+      "products": {
+        "PRD-001": {
+          "good_parts": 50,
+          "defective_parts": 6,
+          "share_percentage": 19.08
+        },
+        "PRD-002": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 20.61
+        },
+        "PRD-003": {
+          "good_parts": 52,
+          "defective_parts": 4,
+          "share_percentage": 19.85
+        },
+        "PRD-004": {
+          "good_parts": 52,
+          "defective_parts": 8,
+          "share_percentage": 19.85
+        },
+        "PRD-005": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 20.61
+        }
+      }
+    },
+    "MC-004": {
+      "total_parts": 292,
+      "good_parts": 265,
+      "defective_parts": 27,
+      "total_defects": 47,
+      "average_cycle_time": 58.89,
+      "products": {
+        "PRD-001": {
+          "good_parts": 51,
+          "defective_parts": 8,
+          "share_percentage": 19.25
+        },
+        "PRD-002": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 20.38
+        },
+        "PRD-003": {
+          "good_parts": 57,
+          "defective_parts": 3,
+          "share_percentage": 21.51
+        },
+        "PRD-004": {
+          "good_parts": 52,
+          "defective_parts": 5,
+          "share_percentage": 19.62
+        },
+        "PRD-005": {
+          "good_parts": 51,
+          "defective_parts": 5,
+          "share_percentage": 19.25
+        }
+      }
+    },
+    "MC-005": {
+      "total_parts": 297,
+      "good_parts": 266,
+      "defective_parts": 31,
+      "total_defects": 52,
+      "average_cycle_time": 61.58,
+      "products": {
+        "PRD-001": {
+          "good_parts": 53,
+          "defective_parts": 6,
+          "share_percentage": 19.92
+        },
+        "PRD-002": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 20.3
+        },
+        "PRD-003": {
+          "good_parts": 49,
+          "defective_parts": 9,
+          "share_percentage": 18.42
+        },
+        "PRD-004": {
+          "good_parts": 55,
+          "defective_parts": 6,
+          "share_percentage": 20.68
+        },
+        "PRD-005": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 20.68
+        }
+      }
+    },
+    "MC-006": {
+      "total_parts": 297,
+      "good_parts": 257,
+      "defective_parts": 40,
+      "total_defects": 59,
+      "average_cycle_time": 64.63,
+      "products": {
+        "PRD-001": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 21.01
+        },
+        "PRD-002": {
+          "good_parts": 49,
+          "defective_parts": 12,
+          "share_percentage": 19.07
+        },
+        "PRD-003": {
+          "good_parts": 50,
+          "defective_parts": 8,
+          "share_percentage": 19.46
+        },
+        "PRD-004": {
+          "good_parts": 51,
+          "defective_parts": 8,
+          "share_percentage": 19.84
+        },
+        "PRD-005": {
+          "good_parts": 53,
+          "defective_parts": 7,
+          "share_percentage": 20.62
+        }
+      }
+    },
+    "MC-007": {
+      "total_parts": 304,
+      "good_parts": 279,
+      "defective_parts": 25,
+      "total_defects": 40,
+      "average_cycle_time": 67.12,
+      "products": {
+        "PRD-001": {
+          "good_parts": 56,
+          "defective_parts": 4,
+          "share_percentage": 20.07
+        },
+        "PRD-002": {
+          "good_parts": 57,
+          "defective_parts": 5,
+          "share_percentage": 20.43
+        },
+        "PRD-003": {
+          "good_parts": 57,
+          "defective_parts": 4,
+          "share_percentage": 20.43
+        },
+        "PRD-004": {
+          "good_parts": 55,
+          "defective_parts": 6,
+          "share_percentage": 19.71
+        },
+        "PRD-005": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 19.35
+        }
+      }
+    },
+    "MC-008": {
+      "total_parts": 300,
+      "good_parts": 277,
+      "defective_parts": 23,
+      "total_defects": 33,
+      "average_cycle_time": 69.32,
+      "products": {
+        "PRD-001": {
+          "good_parts": 61,
+          "defective_parts": 1,
+          "share_percentage": 22.02
+        },
+        "PRD-002": {
+          "good_parts": 55,
+          "defective_parts": 5,
+          "share_percentage": 19.86
+        },
+        "PRD-003": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 19.86
+        },
+        "PRD-004": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 19.86
+        },
+        "PRD-005": {
+          "good_parts": 51,
+          "defective_parts": 9,
+          "share_percentage": 18.41
+        }
+      }
+    }
+  },
+  "products": {
+    "PRD-001": {
+      "total_parts": 472,
+      "good_parts": 429,
+      "defective_parts": 43,
+      "total_defects": 70,
+      "machines": {
+        "MC-001": {
+          "good_parts": 51,
+          "defective_parts": 5,
+          "share_percentage": 11.89
+        },
+        "MC-002": {
+          "good_parts": 53,
+          "defective_parts": 8,
+          "share_percentage": 12.35
+        },
+        "MC-003": {
+          "good_parts": 50,
+          "defective_parts": 6,
+          "share_percentage": 11.66
+        },
+        "MC-004": {
+          "good_parts": 51,
+          "defective_parts": 8,
+          "share_percentage": 11.89
+        },
+        "MC-005": {
+          "good_parts": 53,
+          "defective_parts": 6,
+          "share_percentage": 12.35
+        },
+        "MC-006": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 12.59
+        },
+        "MC-007": {
+          "good_parts": 56,
+          "defective_parts": 4,
+          "share_percentage": 13.05
+        },
+        "MC-008": {
+          "good_parts": 61,
+          "defective_parts": 1,
+          "share_percentage": 14.22
+        }
+      }
+    },
+    "PRD-002": {
+      "total_parts": 481,
+      "good_parts": 434,
+      "defective_parts": 47,
+      "total_defects": 71,
+      "machines": {
+        "MC-001": {
+          "good_parts": 52,
+          "defective_parts": 7,
+          "share_percentage": 11.98
+        },
+        "MC-002": {
+          "good_parts": 59,
+          "defective_parts": 1,
+          "share_percentage": 13.59
+        },
+        "MC-003": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 12.44
+        },
+        "MC-004": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 12.44
+        },
+        "MC-005": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 12.44
+        },
+        "MC-006": {
+          "good_parts": 49,
+          "defective_parts": 12,
+          "share_percentage": 11.29
+        },
+        "MC-007": {
+          "good_parts": 57,
+          "defective_parts": 5,
+          "share_percentage": 13.13
+        },
+        "MC-008": {
+          "good_parts": 55,
+          "defective_parts": 5,
+          "share_percentage": 12.67
+        }
+      }
+    },
+    "PRD-003": {
+      "total_parts": 473,
+      "good_parts": 428,
+      "defective_parts": 45,
+      "total_defects": 81,
+      "machines": {
+        "MC-001": {
+          "good_parts": 50,
+          "defective_parts": 9,
+          "share_percentage": 11.68
+        },
+        "MC-002": {
+          "good_parts": 58,
+          "defective_parts": 4,
+          "share_percentage": 13.55
+        },
+        "MC-003": {
+          "good_parts": 52,
+          "defective_parts": 4,
+          "share_percentage": 12.15
+        },
+        "MC-004": {
+          "good_parts": 57,
+          "defective_parts": 3,
+          "share_percentage": 13.32
+        },
+        "MC-005": {
+          "good_parts": 49,
+          "defective_parts": 9,
+          "share_percentage": 11.45
+        },
+        "MC-006": {
+          "good_parts": 50,
+          "defective_parts": 8,
+          "share_percentage": 11.68
+        },
+        "MC-007": {
+          "good_parts": 57,
+          "defective_parts": 4,
+          "share_percentage": 13.32
+        },
+        "MC-008": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 12.85
+        }
+      }
+    },
+    "PRD-004": {
+      "total_parts": 474,
+      "good_parts": 426,
+      "defective_parts": 48,
+      "total_defects": 78,
+      "machines": {
+        "MC-001": {
+          "good_parts": 54,
+          "defective_parts": 5,
+          "share_percentage": 12.68
+        },
+        "MC-002": {
+          "good_parts": 52,
+          "defective_parts": 6,
+          "share_percentage": 12.21
+        },
+        "MC-003": {
+          "good_parts": 52,
+          "defective_parts": 8,
+          "share_percentage": 12.21
+        },
+        "MC-004": {
+          "good_parts": 52,
+          "defective_parts": 5,
+          "share_percentage": 12.21
+        },
+        "MC-005": {
+          "good_parts": 55,
+          "defective_parts": 6,
+          "share_percentage": 12.91
+        },
+        "MC-006": {
+          "good_parts": 51,
+          "defective_parts": 8,
+          "share_percentage": 11.97
+        },
+        "MC-007": {
+          "good_parts": 55,
+          "defective_parts": 6,
+          "share_percentage": 12.91
+        },
+        "MC-008": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 12.91
+        }
+      }
+    },
+    "PRD-005": {
+      "total_parts": 469,
+      "good_parts": 419,
+      "defective_parts": 50,
+      "total_defects": 82,
+      "machines": {
+        "MC-001": {
+          "good_parts": 52,
+          "defective_parts": 3,
+          "share_percentage": 12.41
+        },
+        "MC-002": {
+          "good_parts": 49,
+          "defective_parts": 10,
+          "share_percentage": 11.69
+        },
+        "MC-003": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 12.89
+        },
+        "MC-004": {
+          "good_parts": 51,
+          "defective_parts": 5,
+          "share_percentage": 12.17
+        },
+        "MC-005": {
+          "good_parts": 55,
+          "defective_parts": 4,
+          "share_percentage": 13.13
+        },
+        "MC-006": {
+          "good_parts": 53,
+          "defective_parts": 7,
+          "share_percentage": 12.65
+        },
+        "MC-007": {
+          "good_parts": 54,
+          "defective_parts": 6,
+          "share_percentage": 12.89
+        },
+        "MC-008": {
+          "good_parts": 51,
+          "defective_parts": 9,
+          "share_percentage": 12.17
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 """The sample file, checked against figures worked out separately from this code."""
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -7,10 +8,13 @@ import pytest
 
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
+from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
-SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
+PROJECT = Path(__file__).parent.parent
+SAMPLE_FILE = PROJECT / "data" / "sample_data.csv"
+SAVED_RESULTS = PROJECT / "output"
 
 
 @pytest.fixture(scope="module")
@@ -165,3 +169,19 @@ def test_each_invalid_row_is_listed_once_with_its_only_error(snapshot: PlantSnap
         (2211, "Defect Count", "out_of_range"),
         (2401, None, "duplicate_record"),
     ]
+
+
+def test_saved_results_are_up_to_date(tmp_path: Path) -> None:
+    """Analyze the file again as of the saved time, so that everything else has to match exactly."""
+    saved_snapshot = json.loads((SAVED_RESULTS / "snapshot.json").read_text(encoding="utf-8"))
+    generated_at = datetime.fromisoformat(saved_snapshot["metadata"]["generated_at"])
+    with SAMPLE_FILE.open("rb") as file:
+        snapshot = analyze_file(file, SAMPLE_FILE.name, generated_at)
+    write_json(tmp_path / "snapshot.json", snapshot.to_dict())
+    write_json(tmp_path / "results.json", build_results_report(snapshot))
+
+    for name in ("snapshot.json", "results.json"):
+        saved = (SAVED_RESULTS / name).read_text(encoding="utf-8")
+        assert saved == (tmp_path / name).read_text(encoding="utf-8"), (
+            f"output/{name} is out of date. Run: uv run mdi analyze data/sample_data.csv"
+        )
