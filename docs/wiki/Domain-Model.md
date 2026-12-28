@@ -1,5 +1,3 @@
-# Domain Model
-
 The model follows Domain-Driven Design: the classes use the same words as the people who read the figures.
 
 ![Class diagram: a Plant Snapshot owns its metadata, its audit, its Machines and its Invalid Rows. Each Machine owns its Product Outputs.](images/domain-model.svg)
@@ -44,26 +42,31 @@ The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `M
 - Total Parts = Good Parts + Defective Parts.
 - A Defective Part counts once, however many defects it has.
 - Total Defects adds up the defects of every valid record.
-- Average Cycle Time leaves out Downtime. It is saved as a sum and a count, because averaging the Machines' averages would give a wrong figure for the plant.
 
-## Why Machines are the center
+The sample shows why Total Defects and Defective Parts are different: 233 Defective Parts have 382 defects between them. They come from 167 Rejected cycles and 66 Completed ones with at least one defect.
 
-- **It matches the factory.** Every record comes from a Machine.
-- **The counts stay small.** They take O(machines × products) space instead of O(rows). A file with ten times more rows from the same Machines and Products needs no more counts.
-- **Machines and Products can't disagree.** Figures by Product are added up from each Machine's `outputs_by_product`, so both views come from the same numbers.
+Why the counts belong to Machines is explained in [Design Decisions](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Design-Decisions#three-examples).
 
-Two things still grow with the file: one small key per valid row, kept only while the file is read to find duplicates, and the list of Invalid Rows.
+## The five metrics
 
-## Metrics
+Each metric is one small function in [`metrics.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/core/metrics.py). It takes a Plant Snapshot and returns a Figure.
 
-Each metric is one small function in [`metrics.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/core/metrics.py). It takes a Plant Snapshot and returns a figure.
+| Required metric | Field in `results.json` | How it is calculated | Sample |
+| --- | --- | --- | --- |
+| Total number of input records | `total_records` | Valid records + Invalid Rows | 2,500 |
+| Average cycle time | `average_cycle_time` | Sum of cycle times ÷ number of cycles, for valid records that are not Downtime | 60.67 |
+| Total defects | `total_defects` | Sum of `Defect Count` over the valid records | 382 |
+| Production count by machine | `production_count_by_machine` | Good Parts of each Machine | 2,136 in total |
+| Percentage of records with errors | `error_rate_percentage` | Records with at least one error ÷ total records × 100 | 18 ÷ 2,500 × 100 = 0.72 |
 
-| Figure | How it is calculated |
-| --- | --- |
-| Total records | Valid records + Invalid Rows |
-| Error Rate | Invalid Rows ÷ total records × 100 |
-| Average Cycle Time | Sum of cycle times ÷ number of cycles, without Downtime |
-| Total Defects | Sum of the defects of each Machine |
-| Production Count by Machine | Sum of the Good Parts of each Machine |
+Without any records, the Error Rate is 0. Without any cycles to average, the Average Cycle Time is empty (`null`), not 0.
 
-Without any records, the Error Rate is 0 and the Average Cycle Time is empty (`null`), not 0.
+### Choices that change a metric
+
+The names of three metrics leave room for more than one reading. This is what each choice does to the sample:
+
+| Metric | This project | The other reading | Why |
+| --- | --- | --- | --- |
+| Average cycle time | 60.67, without Downtime | 57.90, with Downtime | No part is made during Downtime. All 113 Downtime records in the sample have a cycle time of 0.0, which would lower the average. |
+| Production count | 2,136 Good Parts | 2,369 Total Parts | Defective Parts are not production. The report has both. |
+| Total defects | 382, from valid records | 381, from every record | Two Invalid Rows have a count of -1 and one has 1. A negative count can't be trusted. |

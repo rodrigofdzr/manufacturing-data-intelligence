@@ -1,77 +1,76 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Container diagram (C4 level 2)</title>
-<desc id="d">The analyst uses a web page or a command. The web page sends files to the API and reads figures from it. The API saves each analysis in Azure SQL Database. The command writes result files, and the sample ones are published with the web page.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker><marker id="own" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#1b2433"/></marker></defs>
+<desc id="d">The analyst uses the web page or the command line. The web page and other programs send files to the API and read figures from it. The API saves, finds and deletes Analyses in Azure SQL Database. The command line writes result files, and the sample ones are published with the web page.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker></defs>
 <rect width="1200" height="750" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
-<circle cx="380.0" cy="44" r="20" fill="#08427b"/><rect x="250" y="58" width="260" height="96" rx="22" fill="#08427b" stroke="#ffffff" stroke-width="2"/>
-<text x="380.0" y="86.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Production analyst</text>
-<text x="380.0" y="104.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Person]</text>
-<text x="380.0" y="125.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Needs figures</text>
-<text x="380.0" y="142.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >that can be trusted</text>
+<circle cx="380" cy="44" r="20" fill="#08427b"/><rect x="250" y="58" width="260" height="96" rx="22" fill="#08427b" stroke="#ffffff" stroke-width="2"/>
+<text x="380" y="83.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Production analyst</text>
+<text x="380" y="101.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Person]</text>
+<text x="380" y="123.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Needs figures</text>
+<text x="380" y="142.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">that can be trusted</text>
 <rect x="870" y="44" width="260" height="100" rx="6" fill="#6b7280"/>
-<text x="1000.0" y="82.5" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Other programs</text>
-<text x="1000.0" y="100.5" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Software system]</text>
-<text x="1000.0" y="121.5" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Need the figures as JSON</text>
+<text x="1000" y="81" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Other programs</text>
+<text x="1000" y="99" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Software system]</text>
+<text x="1000" y="121" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Need the figures as JSON</text>
 <rect x="30" y="215" width="1140" height="480" rx="8" fill="none" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
-<text x="44" y="671" font-size="14.5" fill="#1b2433" font-weight="700" text-anchor="start" >Manufacturing Data Intelligence</text>
-<text x="44" y="686" font-size="12" fill="#4d5a6e" font-weight="400" text-anchor="start" >[Software system]</text>
+<text x="44" y="667" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">Manufacturing Data Intelligence</text>
+<text x="44" y="684" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Software system]</text>
 <rect x="60" y="265" width="280" height="130" rx="6" fill="#2a6fb8"/>
-<text x="200.0" y="310.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Command line</text>
-<text x="200.0" y="328.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Container: Python]</text>
-<text x="200.0" y="349.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Analyzes a file</text>
-<text x="200.0" y="366.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >on your own computer</text>
+<text x="200" y="307.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Command line</text>
+<text x="200" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Python]</text>
+<text x="200" y="347.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Analyzes a file</text>
+<text x="200" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">on your own computer</text>
 <rect x="430" y="265" width="280" height="130" rx="6" fill="#2a6fb8"/>
-<text x="570.0" y="310.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Web page</text>
-<text x="570.0" y="328.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Container: JavaScript, GitHub Pages]</text>
-<text x="570.0" y="349.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Shows the sample</text>
-<text x="570.0" y="366.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >or an uploaded file</text>
+<text x="570" y="307.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Web page</text>
+<text x="570" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: JavaScript, GitHub Pages]</text>
+<text x="570" y="347.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Shows the sample</text>
+<text x="570" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">or an uploaded file</text>
 <rect x="860" y="265" width="280" height="130" rx="6" fill="#2a6fb8"/>
-<text x="1000.0" y="310.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >API</text>
-<text x="1000.0" y="328.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Container: Python, FastAPI, Azure]</text>
-<text x="1000.0" y="349.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Analyzes uploaded files</text>
-<text x="1000.0" y="366.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >and answers with figures</text>
+<text x="1000" y="307.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">API</text>
+<text x="1000" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Python, FastAPI, Azure]</text>
+<text x="1000" y="347.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Analyzes uploaded files</text>
+<text x="1000" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">and answers with figures</text>
 <rect x="60" y="510" width="280" height="120" rx="6" fill="#2a6fb8"/>
-<text x="200.0" y="550.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Result files</text>
-<text x="200.0" y="568.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Container: JSON files]</text>
-<text x="200.0" y="589.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >Exact counts and</text>
-<text x="200.0" y="606.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >rounded figures</text>
-<path d="M860 517V623A140.0 12 0 0 0 1140 623V517" fill="#2a6fb8"/><ellipse cx="1000.0" cy="517" rx="140.0" ry="12" fill="#2a6fb8" stroke="#ffffff" stroke-width="1.5"/>
-<text x="1000.0" y="559.0" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle" >Database</text>
-<text x="1000.0" y="577.0" font-size="12" fill="#ffffff" font-weight="400" text-anchor="middle" >[Container: Azure SQL Database]</text>
-<text x="1000.0" y="598.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >One row for each</text>
-<text x="1000.0" y="615.0" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" >uploaded analysis</text>
-<path d="M320 154L215 263" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M440 154L555 263" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M1000 144V263" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M710 330H858" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M200 395V508" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M1000 395V503" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<path d="M340 570H570V397" fill="none" stroke="#5b6778" stroke-width="1.8"  marker-end="url(#a)"/>
-<rect x="560" y="722" width="14" height="14" rx="3" fill="#08427b"/>
-<text x="580" y="734" font-size="12.5" fill="#4d5a6e" font-weight="400" text-anchor="start" >Person</text>
-<rect x="638" y="722" width="14" height="14" rx="3" fill="#2a6fb8"/>
-<text x="658" y="734" font-size="12.5" fill="#4d5a6e" font-weight="400" text-anchor="start" >Part of this system</text>
-<rect x="807" y="722" width="14" height="14" rx="3" fill="#6b7280"/>
-<text x="827" y="734" font-size="12.5" fill="#4d5a6e" font-weight="400" text-anchor="start" >Outside this project</text>
-<text x="24" y="732" font-size="13" fill="#4d5a6e" font-weight="600" text-anchor="start" >Container diagram (C4 level 2)</text>
-<rect x="244.6" y="187" width="34.8" height="19" fill="#ffffff"/>
-<text x="262" y="200" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Runs</text>
-<rect x="458.8" y="187" width="88.4" height="35" fill="#ffffff"/>
-<text x="503" y="200" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Opens</text>
-<text x="503" y="216" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >in a browser</text>
-<rect x="908.9" y="172" width="182.20000000000002" height="35" fill="#ffffff"/>
-<text x="1000" y="185" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Upload files, read figures</text>
-<text x="1000" y="201" font-size="12" fill="#4d5a6e" font-weight="400" text-anchor="middle" >[JSON over HTTPS]</text>
-<rect x="733.1" y="293" width="101.8" height="51" fill="#ffffff"/>
-<text x="784" y="306" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Uploads files,</text>
-<text x="784" y="322" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >reads figures</text>
-<text x="784" y="338" font-size="12" fill="#4d5a6e" font-weight="400" text-anchor="middle" >[JSON, HTTPS]</text>
-<rect x="175.9" y="433" width="48.2" height="19" fill="#ffffff"/>
-<text x="200" y="446" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Writes</text>
-<rect x="945.75" y="427" width="108.5" height="35" fill="#ffffff"/>
-<text x="1000" y="440" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >Saves and finds</text>
-<text x="1000" y="456" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >analyses by ID</text>
-<rect x="373.95" y="549" width="162.1" height="35" fill="#ffffff"/>
-<text x="455" y="562" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >The sample is</text>
-<text x="455" y="578" font-size="13" fill="#1b2433" font-weight="400" text-anchor="middle" >published with the page</text>
+<text x="200" y="547.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Result files</text>
+<text x="200" y="565.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: JSON files]</text>
+<text x="200" y="587.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Exact counts and</text>
+<text x="200" y="606.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">rounded figures</text>
+<path d="M860 517V623A140 12 0 0 0 1140 623V517" fill="#2a6fb8"/><ellipse cx="1000" cy="517" rx="140" ry="12" fill="#2a6fb8" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1000" y="556.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Database</text>
+<text x="1000" y="574.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Azure SQL Database]</text>
+<text x="1000" y="596.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">One row for each</text>
+<text x="1000" y="615.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">uploaded Analysis</text>
+<path d="M320 154L215 263" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M440 154L555 263" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M1000 144V263" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M710 335H858" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M200 395V508" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M1000 395V503" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M340 572H570V397" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="640" y="720" width="15" height="15" rx="3" fill="#08427b"/>
+<text x="662" y="732" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Person</text>
+<rect x="731.8" y="720" width="15" height="15" rx="3" fill="#2a6fb8"/>
+<text x="753.8" y="732" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Part of this system</text>
+<rect x="918.5" y="720" width="15" height="15" rx="3" fill="#6b7280"/>
+<text x="940.5" y="732" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Outside this project</text>
+<rect x="266.55" y="178" width="38.9" height="21" fill="#ffffff"/>
+<text x="286" y="193" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Runs</text>
+<rect x="426.65" y="169" width="100.7" height="39" fill="#ffffff"/>
+<text x="477" y="184" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Opens</text>
+<text x="477" y="202" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">in a browser</text>
+<rect x="895.575" y="167" width="208.85" height="39" fill="#ffffff"/>
+<text x="1000" y="182" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Upload files, read figures</text>
+<text x="1000" y="200" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[HTTPS, JSON]</text>
+<text x="784" y="284" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Uploads files,</text>
+<text x="784" y="302" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">reads figures</text>
+<text x="784" y="320" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[HTTPS, JSON]</text>
+<rect x="172.825" y="441" width="54.35" height="21" fill="#ffffff"/>
+<text x="200" y="456" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Writes</text>
+<rect x="934.2" y="418" width="131.6" height="57" fill="#ffffff"/>
+<text x="1000" y="433" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Saves, finds and</text>
+<text x="1000" y="451" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">deletes Analyses</text>
+<text x="1000" y="469" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[SQL]</text>
+<text x="455" y="543" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">The sample is</text>
+<text x="455" y="561" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">published with the page</text>
+<text x="24" y="732" font-size="14.5" fill="#4d5a6e" font-weight="600" text-anchor="start">Container diagram (C4 level 2)</text>
 </svg>

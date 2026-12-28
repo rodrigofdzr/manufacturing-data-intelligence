@@ -1,5 +1,3 @@
-# API Reference
-
 - **Online:** `https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io`
 - **On your own computer:** `http://127.0.0.1:8000`, after starting it as the [README](https://github.com/rodrigofdzr/manufacturing-data-intelligence#use-the-api) explains
 - **Interactive documentation:** `/docs`, where you can send requests
@@ -22,6 +20,7 @@ The online API stops when nobody uses it, so the first request can take longer.
 | `GET` | `/api/v1/analyses/{id}/products` | Every Product |
 | `GET` | `/api/v1/analyses/{id}/products/{product_id}` | One Product |
 | `GET` | `/health` | Whether the API is running |
+| `GET` | `/docs` | The interactive documentation |
 | `GET` | `/openapi.json` | The OpenAPI 3.1 specification, for tools such as Postman |
 
 `audit/invalid-rows` accepts these parameters:
@@ -32,6 +31,33 @@ The online API stops when nobody uses it, so the first request can take longer.
 | `limit` | The most rows to return, from 1 to 500 | 50 |
 | `offset` | How many rows to skip | 0 |
 
+```sh
+curl "http://127.0.0.1:8000/api/v1/analyses/sample/audit/invalid-rows?error_code=duplicate_record"
+```
+
+```json
+{
+  "total_rows": 1,
+  "limit": 50,
+  "offset": 0,
+  "rows": [
+    {
+      "row_number": 2401,
+      "errors": [
+        {
+          "field": null,
+          "code": "duplicate_record",
+          "raw_value": {"Timestamp": "2026-11-07 05:57:00", "Machine ID": "MC-008"},
+          "message": "Duplicate of an earlier valid record"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`total_rows` counts every row that matches the filter, not only the ones on this page.
+
 ## Upload a file
 
 Send the file in a form field named `file`:
@@ -40,7 +66,7 @@ Send the file in a form field named `file`:
 curl -F "file=@production.csv" https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/api/v1/analyses
 ```
 
-The answer has the status 201 and the new ID, together with the Plant Snapshot and the Results Report. Both are left empty in this example:
+The answer has the status 201 and the new ID, together with the Plant Snapshot and the Results Report. Both are left empty in this example. The `Location` header is the address of the summary.
 
 ```json
 {
@@ -67,7 +93,7 @@ Keep the ID. Analyses can't be listed, and anyone who has the ID can read them. 
 | Errors in the file | 20,000 |
 | Different pairs of Machine and Product | 10,000 |
 
-The last two protect the API's memory. The command line has none of these size limits.
+The last two protect the API's memory, and can be changed in its [settings](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Deployment-Guide#settings-of-the-api). The command line has none of the size limits.
 
 ## Errors
 
@@ -84,6 +110,8 @@ Every error has the same format:
 | --- | --- | --- |
 | 404 | `analysis_not_found` | There is no Analysis with that ID, or it was deleted |
 | 404 | `machine_not_found`, `product_not_found` | The Analysis has no such Machine or Product |
+| 404 | `not_found` | The API has no such address |
+| 405 | `method_not_allowed` | The address exists, but not for that method |
 | 413 | `content_too_large` | The file is larger than 10 MB |
 | 415 | `unsupported_file_type` | The file is not CSV or JSON |
 | 422 | `unusable_file` | The whole file can't be analyzed; the message says why |

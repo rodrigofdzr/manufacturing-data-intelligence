@@ -35,32 +35,35 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Core | [`core/`](src/manufacturing_data_intelligence/core/) | Reads files, checks records, counts and calculates. It uses only the Python standard library and knows nothing about the API. |
+| Core | [`core/`](src/manufacturing_data_intelligence/core/) | Reads files, checks records, counts and calculates. It uses only the Python standard library. |
 | Command | [`cli.py`](src/manufacturing_data_intelligence/cli.py) | Runs the core on one file, prints the main figures and saves both result files. |
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
 | Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
 | Pipeline | [`.github/workflows/`](.github/workflows/) | Runs every check on each pull request. From `main`, it updates the API and then publishes the page. |
 
-The main design choices, each with its decision record:
+Three choices shape the figures:
 
-- **Save counts, calculate later.** A figure can't disagree with the counts behind it, and most new metrics don't need the source file again. ([Record 1](docs/adr/0001-counters-first-metrics-on-read.md))
-- **Machines are the center of the model.** Every record comes from a Machine, as in the factory, so counts are stored there. They take O(machines × products) space instead of O(rows). Product figures are added up from the Machines, so the two can't disagree. ([Record 2](docs/adr/0002-machine-as-aggregate-root.md))
-- **Production Count means Good Parts:** parts from a Completed cycle with no defects. Every other part is a Defective Part, so Total Parts = Production Count + Defective Parts. ([Record 3](docs/adr/0003-production-count-means-good-parts.md))
-- **One error excludes the whole row.** Every production figure then covers the same set of records. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
-- **The API keeps nothing between requests.** Analyses are in the database, so any copy of the API can answer for any of them. ([Record 6](docs/adr/0006-azure-sql-for-analyses.md))
-- **One report format.** The results file and the API's summary have the same structure, and the page reads it without calculating metrics. ([Record 7](docs/adr/0007-one-report-format.md))
+- **Only counts are saved.** Figures are calculated from them, so a figure can't disagree with the counts behind it.
+- **Production Count means Good Parts:** parts from a Completed cycle with no defects. Every other part is a Defective Part, so Total Parts = Production Count + Defective Parts.
+- **One error excludes the whole row.** Every production figure then covers the same set of records.
 
-These are the main architecture practices, and where to see them:
+The wiki has all the [design decisions](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Design-Decisions), with their alternatives and costs, and the [architecture practices](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/System-Architecture#architecture-practices), such as Domain-Driven Design and the Repository pattern.
 
-- **Domain-Driven Design.** The classes use the words of the [glossary](GLOSSARY.md), and the production rules live in them. For example, a Machine adds up its own Good Parts.
-- **Layers with one-way dependencies.** The API and the command use the core, and the core knows neither. A test fails if the core imports anything outside the standard library.
-- **Repository pattern.** The API saves and finds Analyses through one interface, [`SnapshotStore`](src/manufacturing_data_intelligence/api/storage.py). One version uses Azure SQL and another uses memory.
-- **Pure functions for the metrics.** They only read a Plant Snapshot, so the same snapshot always gives the same figures.
-- **Stateless API.** Copies can be added or removed without losing any uploaded Analysis.
-- **Infrastructure as code and automatic delivery.** The API's hosting is described in [`infra/`](infra/), and nothing is published unless every check passes.
+### Repository structure
 
-The wiki lists [all of them](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/System-Architecture#architecture-practices).
+The project is an installable Python package, so some files of the assessment's reference layout have an equivalent here:
+
+| Reference file | In this repository |
+| --- | --- |
+| `requirements.txt` | [`pyproject.toml`](pyproject.toml), with exact versions in [`uv.lock`](uv.lock) |
+| `data/sample_data.csv` | [`data/sample_data.csv`](data/sample_data.csv) |
+| `src/main.py` | [`cli.py`](src/manufacturing_data_intelligence/cli.py), run as `mdi` |
+| `src/processing.py` | [`readers.py`](src/manufacturing_data_intelligence/core/readers.py), [`validation.py`](src/manufacturing_data_intelligence/core/validation.py) and [`ingestion.py`](src/manufacturing_data_intelligence/core/ingestion.py) |
+| `src/analytics.py` | [`metrics.py`](src/manufacturing_data_intelligence/core/metrics.py) and [`report.py`](src/manufacturing_data_intelligence/core/report.py) |
+| `tests/test_processing.py` | [`tests/`](tests/) |
+| `output/results.json` | [`output/results.json`](output/results.json) |
+| `docs/architecture.md` | [`docs/wiki/System-Architecture.md`](docs/wiki/System-Architecture.md) |
 
 ## 3. Technologies used
 
@@ -79,7 +82,7 @@ The wiki lists [all of them](https://github.com/rodrigofdzr/manufacturing-data-i
 | [Node.js](https://nodejs.org/) | Running the page's tests; the page itself doesn't need it |
 | [GitHub Actions](https://docs.github.com/en/actions) and [GitHub Pages](https://docs.github.com/en/pages) | Running the checks, updating the API and hosting the page |
 
-## 4. Installation
+## 4. Installation instructions
 
 You need [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). If you don't have Python 3.13, uv downloads it for you.
 
@@ -172,26 +175,7 @@ curl -F "file=@path/to/production.csv" http://127.0.0.1:8000/api/v1/analyses
 
 The answer has the new `analysis_id`, the Plant Snapshot and the Results Report. To read the figures again later, use that ID in place of `sample`. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
 
-An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, has more than 20,000 errors, or has more than 10,000 different pairs of Machine and Product. The `MAX_FIELD_ERRORS` and `MAX_PAIRS` settings change the last two limits. The command has no such limits.
-
-These are all the endpoints. Those with `{id}` work with the ID of an upload or with `sample`:
-
-| Method | Endpoint | What it does |
-| --- | --- | --- |
-| `POST` | `/api/v1/analyses` | Uploads a file and returns its ID, Plant Snapshot and Results Report |
-| `GET` | `/api/v1/analyses/{id}/metadata` | The source file's name and when it was analyzed |
-| `GET` | `/api/v1/analyses/{id}/metrics/summary` | The whole Results Report |
-| `GET` | `/api/v1/analyses/{id}/audit` | Valid and invalid records, and errors by type |
-| `GET` | `/api/v1/analyses/{id}/audit/invalid-rows` | The Invalid Rows, with `error_code`, `limit` and `offset` to filter and page |
-| `GET` | `/api/v1/analyses/{id}/machines` | Every Machine |
-| `GET` | `/api/v1/analyses/{id}/machines/{machine_id}` | One Machine, such as `MC-001` |
-| `GET` | `/api/v1/analyses/{id}/products` | Every Product |
-| `GET` | `/api/v1/analyses/{id}/products/{product_id}` | One Product, such as `PRD-001` |
-| `GET` | `/health` | Whether the API is running |
-| `GET` | `/docs` | The interactive documentation |
-| `GET` | `/openapi.json` | The OpenAPI 3.1 specification, for tools such as Postman |
-
-Every error has the same format: a `code` for programs and a `message` for people.
+Uploads can have at most 10 MB. The [API Reference](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/API-Reference) lists every endpoint, limit and error code.
 
 On your own computer, Analyses are kept in memory and are gone when the API stops. To keep them in a database, set `DATABASE_CONNECTION_STRING`.
 
@@ -203,15 +187,15 @@ These are the figures for [`data/sample_data.csv`](data/sample_data.csv). They a
 
 ### Main metrics
 
-| Metric | Result |
-| --- | --- |
-| Total records | 2,500 |
-| Average Cycle Time | 60.67 |
-| Total Defects | 382 |
-| Production Count by Machine | 2,136 in total, divided as below |
-| Error Rate | 0.72% |
+| Required metric | Result | How it is calculated |
+| --- | --- | --- |
+| Total number of input records | 2,500 | Valid records + Invalid Rows |
+| Average cycle time | 60.67 | Mean of the valid cycles that are not Downtime |
+| Total defects | 382 | Sum of `Defect Count` over the valid records |
+| Production count by machine | 2,136 in total, divided as below | Good Parts of each Machine |
+| Percentage of records with errors (Error Rate) | 0.72% | 18 ÷ 2,500 × 100 |
 
-Average Cycle Time leaves out Downtime.
+Downtime records have a cycle time of 0.0 in the sample, so counting them would lower the average to 57.90. The wiki explains [each choice that changes a metric](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Domain-Model#choices-that-change-a-metric).
 
 | Machine | Production Count |
 | --- | --- |
@@ -304,7 +288,7 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 - **Uploads are deleted after seven days**, the next time somebody uploads a file.
 - **Files are analyzed during the upload.** Files much larger than 10 MB would need a queue and background workers.
 
-## 9. AI tools used and what each was for
+## 9. AI tools used and what I used each one for
 
 I used **Claude Code (Anthropic)** as a coding agent. I made most of the architecture decisions, and I reviewed and approved the output.
 

@@ -1,5 +1,3 @@
-# Deployment Guide
-
 ![Deployment: GitHub Actions publishes the page to GitHub Pages, stores the API image in the Container Registry and updates the app on Azure Container Apps, which uses Azure SQL Database.](images/deployment.svg)
 
 ## What runs where
@@ -13,11 +11,21 @@
 
 ## What happens after a change
 
-1. A pull request runs every check: code style, types, Python tests, page tests and the database tests against a real SQL Server.
-2. After a merge into `main`, the same checks run again.
-3. If they pass, the pipeline builds the API image, checks that it works and updates the app on Azure.
-4. The pipeline then waits until `/health` reports the new version, because the old one can still answer while the new one starts.
-5. The page is published last, because a new page may need something that only the new API answers.
+```mermaid
+flowchart LR
+    check["check<br/>style, types, Python tests"] --> image
+    sql["sql-tests<br/>real SQL Server"] --> image
+    page["page-tests<br/>Node.js"] --> image
+    image["api-image<br/>build and try the image"] --> deploy["deploy-api<br/>update Azure"]
+    deploy --> publish["publish-page<br/>GitHub Pages"]
+```
+
+The names are the jobs in [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml).
+
+1. A pull request runs the first four jobs. It builds the API image and checks that it answers, but publishes nothing.
+2. A merge into `main` runs them again, and also stores the image in the Container Registry.
+3. `deploy-api` updates the app on Azure. It then waits up to three minutes until `/health` reports the new `commit`, because the old version can still answer while the new one starts.
+4. `publish-page` runs last, because a new page may need something that only the new API answers.
 
 If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running and the page isn't published.
 
@@ -40,10 +48,13 @@ These steps are done once, by hand.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
-| `DATABASE_CONNECTION_STRING` | The database for Analyses | Empty: they are kept in memory |
+| `DATABASE_CONNECTION_STRING` | The database for Analyses | Empty: they are kept in memory, up to 100 MB, and the oldest are removed first |
 | `ALLOWED_ORIGINS` | Web addresses that may call the API, separated by commas | None |
 | `MAX_FIELD_ERRORS` | The most errors in an upload | 20,000 |
 | `MAX_PAIRS` | The most pairs of Machine and Product in an upload | 10,000 |
+| `COMMIT` | The version that `/health` reports; the container image sets it | `unknown` |
+
+They are read from the environment or from a `.env` file.
 
 ## Waking up
 
@@ -56,3 +67,18 @@ The sample on the page needs neither of them, so it is always available.
 - **More visitors:** Azure adds copies of the API, up to three. They share the database, so any copy can answer for any Analysis.
 - **Much larger files:** they would need a queue and background workers, because a file is analyzed during its request.
 - **A busier database:** the free tier has one core and a monthly limit. When the limit is used up, uploads stop working until the next month. A paid tier needs no change in the code.
+
+## Update this wiki
+
+These pages are edited in the repository, in [`docs/wiki/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/tree/main/docs/wiki), and then copied here. Run this from the project folder:
+
+```sh
+git clone https://github.com/rodrigofdzr/manufacturing-data-intelligence.wiki.git ../mdi-wiki
+cp -R docs/wiki/. ../mdi-wiki/
+cd ../mdi-wiki
+git add -A
+git commit -m "Update the wiki from docs/wiki"
+git push
+```
+
+Links between pages use full addresses, so that they work both here and in the repository.

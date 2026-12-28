@@ -1,12 +1,10 @@
-# System Architecture
-
 The diagrams follow the [C4 model](https://c4model.com/), which describes a system in levels, from the outside in. Each level adds detail to one box of the level before. The last diagram is a UML sequence diagram, because C4 shows the parts but not the order of the steps in detail.
 
 ## Level 1: System context
 
 Who uses the system, and what is around it.
 
-![System context: a production analyst sends files and reads figures, and other programs request figures as JSON.](images/context.svg)
+![System context: a production analyst sends files and reads figures, and other programs do the same, with the figures as JSON.](images/context.svg)
 
 ## Level 2: Containers
 
@@ -23,6 +21,8 @@ A container in C4 is a part that runs or stores data on its own. It is not neces
 
 ![Components: the endpoints use the snapshot store and the core. The core has ingestion, readers, validation, the Plant Snapshot, metrics and the Results Report.](images/components.svg)
 
+The upload endpoint also asks for the Results Report, so its answer already has the figures.
+
 The core is a Python package that uses only the standard library. The command line uses the same core, so both always give the same figures. Dependencies go one way: the API and the command know the core, and the core knows neither of them.
 
 The core works in two steps:
@@ -36,6 +36,7 @@ The core works in two steps:
 
 - Old Analyses are deleted before the new one is saved. If that fails, nothing is saved, so nobody gets an ID that doesn't work.
 - Uploads are analyzed one at a time in each copy of the API, because one large file can use most of its memory. Other requests are still answered.
+- At most two saved Analyses are looked up at the same time in each copy, for the same reason. The sample and `/health` don't wait for them.
 
 ## Cost of an analysis
 
@@ -51,7 +52,7 @@ A CSV file is read row by row. The text of a JSON file is loaded whole, but its 
 
 | Practice | Where it is used | What it gives |
 | --- | --- | --- |
-| Domain-Driven Design | The [Domain Model](Domain-Model.md) | The code uses the same words and rules as the factory. |
+| Domain-Driven Design | The [Domain Model](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Domain-Model) | The code uses the same words and rules as the factory. |
 | Layers with one-way dependencies | `api/` and `cli.py` use `core/`, never the other way | The core can be tested and used without the API. A test fails if it imports anything outside the standard library. |
 | Repository pattern | [`SnapshotStore`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/api/storage.py), with one version for Azure SQL and one for memory | The endpoints don't know where Analyses are kept, so the API also runs without a database. |
 | Dependency injection | The API receives its store and settings from outside | Tests can use a different store without changing any code. |
@@ -65,14 +66,4 @@ A CSV file is read row by row. The text of a JSON file is loaded whole, but its 
 | Access without passwords | The API and the pipeline sign in to Azure with their own identities | There is no database or Azure password to store or leak. |
 | Architecture decision records | [`docs/adr/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr) | Each important decision is written down with its reason. |
 
-## Main decisions
-
-| Decision | Reason |
-| --- | --- |
-| [Save counts, calculate later](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0001-counters-first-metrics-on-read.md) | A figure can't disagree with the counts behind it. |
-| [Machines are the center of the model](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0002-machine-as-aggregate-root.md) | Every record comes from a Machine. |
-| [Production Count means Good Parts](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0003-production-count-means-good-parts.md) | Defective Parts are not production. |
-| [One error excludes the whole row](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0004-exclude-invalid-rows-entirely.md) | Every production figure covers the same records. |
-| [No time or temperature in the snapshot](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0005-no-time-dimension.md) | It keeps the snapshot small. |
-| [Uploads are kept in Azure SQL](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0006-azure-sql-for-analyses.md) | Every copy of the API can read every Analysis. |
-| [One report format](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr/0007-one-report-format.md) | The page shows files and API answers in the same way. |
+The reasons behind the design are in [Design Decisions](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Design-Decisions).
