@@ -53,7 +53,7 @@ async def analysis_turn() -> AsyncIterator[None]:
     responses={
         **example_answer(
             {
-                "analysis_id": "3f1c0a9be27d4856a1d29c40e85b7f63",
+                "analysis_id": "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63",
                 "snapshot": SAMPLE_SNAPSHOT.to_dict(),
                 "report": build_results_report(SAMPLE_SNAPSHOT),
             },
@@ -94,7 +94,7 @@ def create_analysis(
         max_field_errors=settings.max_field_errors,
         max_pairs=settings.max_pairs,
     )
-    analysis_id = keep_analysis(store, snapshot, now)
+    analysis_id = str(keep_analysis(store, snapshot, now))
     location = request.app.url_path_for("read_report", analysis_id=analysis_id)
     # The report comes along, so that nobody has to look up what was just worked out.
     answer = {

@@ -175,12 +175,12 @@ def test_replaced_addresses_are_gone(client: TestClient, old_address: str) -> No
 
 
 def test_unknown_analysis_is_not_found(client: TestClient) -> None:
-    response = client.get("/api/v1/metadata/other")
+    response = client.get("/api/v1/metadata/3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63")
 
     assert response.status_code == 404
     assert response.json() == {
         "code": "analysis_not_found",
-        "message": "There is no Analysis with the ID 'other'",
+        "message": "There is no Analysis with the ID '3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63'",
     }
 
 

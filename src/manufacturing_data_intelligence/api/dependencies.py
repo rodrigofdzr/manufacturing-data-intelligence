@@ -1,9 +1,12 @@
 """What the routes need before they can answer."""
 
-from typing import Annotated
+from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from anyio import CapacityLimiter, to_thread
 from fastapi import Depends, Path, Request
+from pydantic import ValidationError, ValidatorFunctionWrapHandler, WrapValidator
+from pydantic_core import PydanticCustomError
 
 from manufacturing_data_intelligence.api.documentation import example_value
 from manufacturing_data_intelligence.api.errors import ApiError
@@ -36,13 +39,25 @@ def get_lookup_threads(request: Request) -> CapacityLimiter:
     return threads
 
 
+def _explain_malformed_id(value: Any, validate: ValidatorFunctionWrapHandler) -> Any:
+    """Give one reason. Pydantic would give one for not being `sample` and one for not a UUID."""
+    try:
+        return validate(value)
+    except ValidationError:
+        raise PydanticCustomError("analysis_id", "Must be a UUID or 'sample'") from None
+
+
+# Any version of UUID, because IDs were not always made as version 4.
+AnalysisId = Annotated[Literal["sample"] | UUID, WrapValidator(_explain_malformed_id)]
+
+
 async def find_snapshot(
     store: Store,
     lookup_threads: Annotated[CapacityLimiter, Depends(get_lookup_threads)],
     analysis_id: Annotated[
-        str,
+        AnalysisId,
         Path(
-            description="The ID of an Analysis. `sample` is always available.",
+            description="The UUID of an Analysis. `sample` is always available.",
             openapi_examples=example_value(SAMPLE_ID),
         ),
     ],

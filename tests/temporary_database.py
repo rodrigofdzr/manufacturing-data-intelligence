@@ -13,6 +13,7 @@ from pydantic import SecretStr
 
 SCRIPTS = Path(__file__).parent.parent / "infra" / "sql"
 CREATE_TABLE = (SCRIPTS / "create_analysis_snapshots.sql").read_text(encoding="utf-8")
+CHANGE_IDS = (SCRIPTS / "change_analysis_ids_to_uuid.sql").read_text(encoding="utf-8")
 GRANT_ACCESS = (SCRIPTS / "grant_api_access.sql").read_text(encoding="utf-8")
 
 
@@ -39,6 +40,9 @@ class TemporaryDatabase:
 
     def create_table(self) -> None:
         self.run(CREATE_TABLE)
+
+    def change_ids(self) -> None:
+        self.run(CHANGE_IDS)
 
     def grant_access(self) -> None:
         self.run(GRANT_ACCESS.replace("API_IDENTITY_NAME", self.api_user))

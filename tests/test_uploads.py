@@ -1,12 +1,14 @@
 """Uploading a file and looking up its figures, over HTTP."""
 
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
 from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +22,7 @@ from manufacturing_data_intelligence.api.storage import (
     InMemorySnapshotStore,
     StorageUnavailableError,
 )
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 API = "/api/v1"
@@ -49,6 +51,14 @@ def test_upload_returns_an_id_and_the_plant_snapshot(client: TestClient) -> None
     assert snapshot["ingestion_audit"]["valid_records"] == 2
     assert snapshot["machines"]["Press 1"]["cycle_time_sum"] == 30.5
     assert [row["row_number"] for row in snapshot["invalid_rows"]] == [3]
+
+
+def test_new_id_is_a_random_uuid_with_dashes(client: TestClient) -> None:
+    created = client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)}).json()
+
+    # The 4 means that it is random. A version 7 would show when the Analysis was created.
+    random_uuid = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+    assert re.fullmatch(random_uuid, created["analysis_id"])
 
 
 def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> None:
@@ -314,10 +324,10 @@ def test_page_may_upload_and_read_the_new_address() -> None:
 class BrokenStore:
     """Fails on every use, like a database that can't be reached."""
 
-    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+    def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         raise StorageUnavailableError
 
-    def find(self, analysis_id: str) -> PlantSnapshot | None:
+    def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         raise StorageUnavailableError
 
     def delete_created_before(self, moment: datetime) -> None:
@@ -361,6 +371,50 @@ def test_lookup_says_when_storage_is_unavailable() -> None:
     assert response.headers["retry-after"] == "60"
 
 
+@pytest.mark.parametrize(
+    "malformed_id",
+    [
+        "other",
+        "SAMPLE",
+        "123",
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f6",
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f6g",
+    ],
+)
+def test_malformed_id_is_refused_without_asking_the_database(malformed_id: str) -> None:
+    # This store answers 503 when it is asked for anything.
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    response = client.get(f"{API}/metadata/{malformed_id}")
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "invalid_request",
+        "message": "analysis_id: Must be a UUID or 'sample'",
+    }
+
+
+@pytest.mark.parametrize(
+    "saved_id",
+    [
+        "3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63",
+        # IDs were once 32 random digits, so the digit that stands for the version can be anything.
+        "0b5e8d21-94c7-e3fa-06d8-51a2b7c9e4f0",
+    ],
+)
+def test_id_can_be_written_in_any_common_way(saved_id: str) -> None:
+    store = InMemorySnapshotStore()
+    moment = datetime(2026, 1, 1, tzinfo=UTC)
+    store.save(UUID(saved_id), PlantSnapshot(BatchMetadata("a.csv", moment)), created_at=moment)
+    client = TestClient(create_app(Settings(allowed_origins=[]), store))
+    without_dashes = saved_id.replace("-", "")
+
+    for written in (saved_id, saved_id.upper(), without_dashes, without_dashes.upper()):
+        response = client.get(f"{API}/metadata/{written}")
+        assert response.status_code == 200, written
+        assert response.json()["source_file"] == "a.csv"
+
+
 class SlowStore(InMemorySnapshotStore):
     """Holds uploads until the test lets them continue, and counts how many it is holding."""
 
@@ -371,7 +425,7 @@ class SlowStore(InMemorySnapshotStore):
         self.waiting = 0
         self.most_waiting = 0
 
-    def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+    def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         self.waiting += 1
         self.most_waiting = max(self.most_waiting, self.waiting)
         self.reached.set()
@@ -412,7 +466,7 @@ class SlowLookups(InMemorySnapshotStore):
         self.reached = Event()
         self.may_continue = Event()
 
-    def find(self, analysis_id: str) -> PlantSnapshot | None:
+    def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         self.reached.set()
         assert self.may_continue.wait(timeout=10)
         return super().find(analysis_id)
@@ -423,7 +477,7 @@ def test_waiting_lookups_do_not_hold_up_the_sample_or_the_documentation() -> Non
     client = TestClient(create_app(Settings(allowed_origins=[]), store))
     # More lookups than the 40 worker threads that FastAPI has for all requests together.
     with client, ThreadPoolExecutor(max_workers=60) as threads:
-        lookups = [threads.submit(client.get, f"{API}/metadata/{number}") for number in range(50)]
+        lookups = [threads.submit(client.get, f"{API}/metadata/{uuid4()}") for _ in range(50)]
         assert store.reached.wait(timeout=5)
         others = [
             threads.submit(client.get, address)
