@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Component diagram of the API (C4 level 3)</title>
+<desc id="d">Inside the API, the upload endpoint gives the file to the core, saves the snapshot with the snapshot store, and asks the core for the report in its answer. The figure endpoints find a snapshot and ask the core for its figures. In the core, ingestion uses the readers and validation to add records to the Plant Snapshot. The Results Report and the metrics read the counts from it.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker></defs>
+<rect width="1200" height="850" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
+<rect x="24" y="24" width="942" height="776" rx="8" fill="none" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="38" y="772" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">API</text>
+<text x="38" y="789" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Container: Python, FastAPI]</text>
+<rect x="40" y="318" width="912" height="422" rx="8" fill="#f3f7fc" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="54" y="712" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">Core</text>
+<text x="54" y="729" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Python standard library only]</text>
+<rect x="56" y="100" width="250" height="115" rx="6" fill="#a9cff5"/>
+<text x="181" y="135" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Upload endpoint</text>
+<text x="181" y="153" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: FastAPI]</text>
+<text x="181" y="175" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Checks the file&#x27;s size,</text>
+<text x="181" y="194" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">returns ID and figures</text>
+<rect x="378" y="100" width="235" height="115" rx="6" fill="#a9cff5"/>
+<text x="495.5" y="135" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Figure endpoints</text>
+<text x="495.5" y="153" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: FastAPI]</text>
+<text x="495.5" y="175" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Summary, audit,</text>
+<text x="495.5" y="194" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Machines and Products</text>
+<rect x="700" y="100" width="236" height="115" rx="6" fill="#a9cff5"/>
+<text x="818" y="135" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Snapshot store</text>
+<text x="818" y="153" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="818" y="175" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Azure SQL, or memory</text>
+<text x="818" y="194" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">without a database</text>
+<path d="M1044 100V216A71 12 0 0 0 1186 216V100" fill="#2a6fb8"/><ellipse cx="1115" cy="100" rx="71" ry="12" fill="#2a6fb8" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1115" y="145.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Database</text>
+<text x="1115" y="163.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Azure</text>
+<text x="1115" y="181.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">SQL Database]</text>
+<text x="1115" y="203.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Analyses</text>
+<rect x="56" y="350" width="250" height="110" rx="6" fill="#a9cff5"/>
+<text x="181" y="382.5" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Ingestion</text>
+<text x="181" y="400.5" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="181" y="422.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Goes through the file</text>
+<text x="181" y="441.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">row by row</text>
+<rect x="378" y="350" width="235" height="110" rx="6" fill="#a9cff5"/>
+<text x="495.5" y="382.5" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Plant Snapshot</text>
+<text x="495.5" y="400.5" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="495.5" y="422.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Counts by Machine,</text>
+<text x="495.5" y="441.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">and Invalid Rows</text>
+<rect x="700" y="350" width="236" height="110" rx="6" fill="#a9cff5"/>
+<text x="818" y="382.5" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Results Report</text>
+<text x="818" y="400.5" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="818" y="422.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Rounded figures</text>
+<text x="818" y="441.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">for people</text>
+<rect x="56" y="560" width="160" height="110" rx="6" fill="#a9cff5"/>
+<text x="136" y="602" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Readers</text>
+<text x="136" y="620" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="136" y="642" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">CSV and JSON</text>
+<rect x="236" y="560" width="170" height="110" rx="6" fill="#a9cff5"/>
+<text x="321" y="602" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Validation</text>
+<text x="321" y="620" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="321" y="642" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">Five types of error</text>
+<rect x="700" y="560" width="236" height="110" rx="6" fill="#a9cff5"/>
+<text x="818" y="592.5" font-size="17.5" fill="#10243c" font-weight="700" text-anchor="middle">Metrics</text>
+<text x="818" y="610.5" font-size="13.5" fill="#10243c" font-weight="400" text-anchor="middle">[Component: Python]</text>
+<text x="818" y="632.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">One function</text>
+<text x="818" y="651.5" font-size="15" fill="#10243c" font-weight="400" text-anchor="middle">for each figure</text>
+<path d="M110 100V66H818V98" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M613 157H698" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M936 157H1042" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M150 215V348" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M495 215V250H860V348" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M270 215V290H776V348" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M306 405H376" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M700 405H615" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M136 460V558" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M281 460V558" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M818 460V558" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M700 615H495V462" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="640" y="820" width="15" height="15" rx="3" fill="#a9cff5"/>
+<text x="662" y="832" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Component</text>
+<rect x="753.7" y="820" width="15" height="15" rx="3" fill="#2a6fb8"/>
+<text x="775.7" y="832" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Another container</text>
+<text x="464" y="56" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Saves the snapshot under a new ID</text>
+<text x="655" y="130" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Finds a</text>
+<text x="655" y="148" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">snapshot</text>
+<text x="1005" y="95" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Saves,</text>
+<text x="1005" y="113" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">finds,</text>
+<text x="1005" y="131" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">deletes</text>
+<text x="1005" y="149" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[SQL]</text>
+<rect x="80.3375" y="255" width="139.325" height="21" fill="#ffffff"/>
+<text x="150" y="270" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Gives it the file</text>
+<rect x="590.75" y="240" width="162.5" height="21" fill="#ffffff"/>
+<text x="672" y="255" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Asks for the figures</text>
+<rect x="447.613" y="280" width="154.775" height="21" fill="#ffffff"/>
+<text x="525" y="295" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Asks for the report</text>
+<text x="341" y="378" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Adds</text>
+<text x="341" y="396" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">records</text>
+<text x="657" y="378" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Reads</text>
+<text x="657" y="396" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">counts</text>
+<rect x="93.375" y="499" width="85.25" height="21" fill="#f3f7fc"/>
+<text x="136" y="514" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Reads rows</text>
+<rect x="234.512" y="499" width="92.975" height="21" fill="#f3f7fc"/>
+<text x="281" y="514" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Checks rows</text>
+<rect x="794.688" y="499" width="46.625" height="21" fill="#f3f7fc"/>
+<text x="818" y="514" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Calls</text>
+<text x="597" y="605" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Reads the counts</text>
+<text x="24" y="832" font-size="14.5" fill="#4d5a6e" font-weight="600" text-anchor="start">Component diagram of the API (C4 level 3)</text>
+</svg>

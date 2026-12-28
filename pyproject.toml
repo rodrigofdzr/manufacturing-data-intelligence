@@ -1,0 +1,46 @@
+[project]
+name = "manufacturing-data-intelligence"
+version = "0.1.0"
+description = "Turns raw production-line records into trustworthy production figures"
+requires-python = ">=3.13"
+dependencies = [
+    "anyio>=4.16.0",
+    "fastapi>=0.169.1",
+    "mssql-python>=1.20.0",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "scalar-fastapi>=1.15.0",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+mdi = "manufacturing_data_intelligence.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.2",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+markers = ["sql: uses a real SQL Server or its driver"]
+strict = true
