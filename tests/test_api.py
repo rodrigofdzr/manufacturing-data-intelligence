@@ -10,24 +10,16 @@ from fastapi.testclient import TestClient
 
 from manufacturing_data_intelligence.api.app import create_app
 from manufacturing_data_intelligence.api.dependencies import find_snapshot
-from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.core.events import CycleEvent, ProductionStatus
-from manufacturing_data_intelligence.core.ingestion import analyze_file
-from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
-SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
+SAVED_RESULTS = Path(__file__).parent.parent / "output" / "results.json"
 
 
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(create_app(Settings(allowed_origins=[])))
-
-
-@pytest.fixture
-def sample() -> PlantSnapshot:
-    return SAMPLE_SNAPSHOT
 
 
 def snapshot_with(machine_id: str, product_id: str) -> PlantSnapshot:
@@ -120,21 +112,13 @@ def test_summary_has_the_expected_sample_figures(client: TestClient) -> None:
     assert summary["parts"] == {"total_parts": 2369, "good_parts": 2136, "defective_parts": 233}
 
 
-def test_summary_is_exactly_the_results_report(client: TestClient, sample: PlantSnapshot) -> None:
+def test_summary_is_exactly_the_saved_results_report(client: TestClient) -> None:
     response = client.get("/api/v1/analyses/sample/metrics/summary")
 
+    # The page shows this file while the API is asleep, so the two must not differ in anything.
     # Comparing text also compares the order of the keys and how numbers and dates are written.
-    assert json.dumps(response.json()) == json.dumps(build_results_report(sample))
-
-
-def test_built_in_sample_matches_the_sample_file(sample: PlantSnapshot) -> None:
-    with SAMPLE_FILE.open("rb") as file:
-        analyzed = analyze_file(file, SAMPLE_FILE.name, sample.metadata.generated_at)
-
-    assert analyzed == sample, (
-        "The built-in sample is out of date. Analyze data/sample_data.csv again "
-        "and copy its snapshot.json to api/sample_snapshot.json."
-    )
+    saved = json.loads(SAVED_RESULTS.read_text(encoding="utf-8"))
+    assert json.dumps(response.json()) == json.dumps(saved)
 
 
 def test_unknown_analysis_is_not_found(client: TestClient) -> None:

@@ -1,8 +1,7 @@
 """The built-in sample Analysis, which works without a file or a database.
 
-The package carries the Plant Snapshot of `data/sample_data.csv`, because an installed copy has no
-`data/` folder. Its figures are calculated on read, like those of any other Analysis. A test
-analyzes the CSV file again and fails if this snapshot no longer matches it.
+`sample_snapshot.json` is a link to `output/snapshot.json`, so the repository has only one copy.
+Building the package replaces the link with the file, because an installed copy has no `output/`.
 """
 
 import json
