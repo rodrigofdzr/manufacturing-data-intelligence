@@ -10,7 +10,12 @@ from fastapi.responses import Response
 
 from manufacturing_data_intelligence.api.dependencies import CurrentSettings, Store
 from manufacturing_data_intelligence.api.documentation import example_answer, example_error
-from manufacturing_data_intelligence.api.errors import FILE_TOO_LARGE, MISSING_FILE, ApiError
+from manufacturing_data_intelligence.api.errors import (
+    FILE_TOO_LARGE,
+    MISSING_FILE,
+    STORAGE_UNAVAILABLE,
+    ApiError,
+)
 from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.storage import keep_analysis
@@ -61,6 +66,7 @@ async def analysis_turn() -> AsyncIterator[None]:
             "unusable_file",
             "Missing required columns: Cycle Time, Temperature.",
         ),
+        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
     },
 )
 def create_analysis(

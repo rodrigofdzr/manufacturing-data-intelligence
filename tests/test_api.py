@@ -358,7 +358,7 @@ def test_every_figure_documents_the_shared_error_format(client: TestClient) -> N
     for path, operations in document["paths"].items():
         if not path.startswith("/api/v1/analyses/"):
             continue
-        for status in ("404", "422"):
+        for status in ("404", "422", "503"):
             content = operations["get"]["responses"][status]["content"]["application/json"]
             assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
             assert content["example"].keys() == {"code", "message"}

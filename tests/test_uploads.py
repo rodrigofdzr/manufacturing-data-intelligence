@@ -14,7 +14,10 @@ from httpx2 import ASGITransport, AsyncClient, Response
 from manufacturing_data_intelligence.api.app import create_app
 from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.settings import Settings
-from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore
+from manufacturing_data_intelligence.api.storage import (
+    InMemorySnapshotStore,
+    StorageUnavailableError,
+)
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
@@ -96,8 +99,8 @@ def test_documented_upload_example_is_what_the_api_really_answers(client: TestCl
 def test_upload_documents_its_errors_in_the_shared_format(client: TestClient) -> None:
     responses = client.get("/openapi.json").json()["paths"][ANALYSES]["post"]["responses"]
 
-    assert responses.keys() == {"201", "413", "415", "422"}
-    for status in ("413", "415", "422"):
+    assert responses.keys() == {"201", "413", "415", "422", "503"}
+    for status in ("413", "415", "422", "503"):
         content = responses[status]["content"]["application/json"]
         assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
         assert content["example"].keys() == {"code", "message"}
@@ -300,13 +303,13 @@ class BrokenStore:
     """Fails on every use, like a database that can't be reached."""
 
     def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
-        raise ConnectionError
+        raise StorageUnavailableError
 
     def find(self, analysis_id: str) -> PlantSnapshot | None:
-        raise ConnectionError
+        raise StorageUnavailableError
 
     def delete_created_before(self, moment: datetime) -> None:
-        raise ConnectionError
+        raise StorageUnavailableError
 
 
 @pytest.mark.parametrize("address", ["metadata", "metrics/summary", "audit/invalid-rows"])
@@ -314,6 +317,34 @@ def test_sample_never_needs_storage(address: str) -> None:
     client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
 
     assert client.get(f"{ANALYSES}/sample/{address}").status_code == 200
+
+
+STORAGE_UNAVAILABLE = {
+    "code": "storage_unavailable",
+    "message": "Analyses can't be saved or looked up right now. Try again later. "
+    "The sample Analysis still works.",
+}
+
+
+def test_upload_says_when_storage_is_unavailable() -> None:
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    response = client.post(ANALYSES, files={"file": ("a.csv", SMALL_FILE)})
+
+    assert response.status_code == 503
+    assert response.json() == STORAGE_UNAVAILABLE
+    assert response.headers["retry-after"] == "60"
+    assert "location" not in response.headers
+
+
+def test_lookup_says_when_storage_is_unavailable() -> None:
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    response = client.get(f"{ANALYSES}/3f1c0a9be27d4856a1d29c40e85b7f63/metadata")
+
+    assert response.status_code == 503
+    assert response.json() == STORAGE_UNAVAILABLE
+    assert response.headers["retry-after"] == "60"
 
 
 class SlowStore(InMemorySnapshotStore):

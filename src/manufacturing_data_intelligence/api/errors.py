@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from manufacturing_data_intelligence.api.schemas import ErrorResponse
+from manufacturing_data_intelligence.api.storage import StorageUnavailableError
 from manufacturing_data_intelligence.core.file_errors import (
     TooManyErrorsError,
     TooManyPairsError,
@@ -18,6 +19,12 @@ from manufacturing_data_intelligence.core.file_errors import (
 
 MISSING_FILE = "Send a CSV or JSON file, with its name, in a form field named 'file'."
 FILE_TOO_LARGE = "The file is larger than 10 MB."
+# No promise of when. A database that used up its free hours only comes back next month.
+STORAGE_UNAVAILABLE = (
+    "Analyses can't be saved or looked up right now. Try again later. "
+    "The sample Analysis still works."
+)
+RETRY_AFTER_SECONDS = 60
 
 
 class ApiError(Exception):
@@ -50,6 +57,13 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(TooManyPairsError)
     def handle_too_many_pairs(request: Request, error: TooManyPairsError) -> JSONResponse:
         return error_response(422, "too_many_pairs", str(error))
+
+    @app.exception_handler(StorageUnavailableError)
+    def handle_unavailable_storage(
+        request: Request, error: StorageUnavailableError
+    ) -> JSONResponse:
+        headers = {"Retry-After": str(RETRY_AFTER_SECONDS)}
+        return error_response(503, "storage_unavailable", STORAGE_UNAVAILABLE, headers)
 
     @app.exception_handler(HTTPException)
     def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:

@@ -13,7 +13,7 @@ from manufacturing_data_intelligence.api.documentation import (
     example_error,
     example_value,
 )
-from manufacturing_data_intelligence.api.errors import ApiError
+from manufacturing_data_intelligence.api.errors import STORAGE_UNAVAILABLE, ApiError
 from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.schemas import (
     DataQuality,
@@ -48,6 +48,7 @@ router = APIRouter(
             "invalid_request",
             "limit: Input should be greater than or equal to 1",
         ),
+        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
     },
 )
 

@@ -13,8 +13,15 @@ MAX_AGE = timedelta(days=7)
 MAX_BYTES_IN_MEMORY = 100 * 1024 * 1024
 
 
+class StorageUnavailableError(Exception):
+    """Analyses can't be saved or read right now. The reason is only logged."""
+
+
 class SnapshotStore(Protocol):
-    """Several requests use one store at the same time, so every method must allow that."""
+    """Several requests use one store at the same time, so every method must allow that.
+
+    Every method raises `StorageUnavailableError` when the place it uses can't be reached.
+    """
 
     def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None: ...
 
