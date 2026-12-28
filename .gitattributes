@@ -1,0 +1,2 @@
+# Keep datasets byte for byte as received
+data/*.csv -text
