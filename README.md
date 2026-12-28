@@ -2,7 +2,7 @@
 
 Reads a CSV or JSON file of production records, checks every record, and reports production figures from the valid ones only. Each record it leaves out is listed with all the reasons.
 
-You can use it as a command, a web page or a read-only API. The page and the API show the sample file for now. To see the sample results without installing anything, open the [web page](https://rodrigofdzr.github.io/manufacturing-data-intelligence/).
+You can use it as a command, an API or a web page. The command and the API analyze your own files; the page only shows the sample file for now. To see the sample results without installing anything, open the [web page](https://rodrigofdzr.github.io/manufacturing-data-intelligence/).
 
 Words with capitals, such as Good Part, are defined in the [glossary](GLOSSARY.md).
 
@@ -38,10 +38,10 @@ flowchart TB
     resultsFile --> analyst(["Analyst<br/>reads the files"])
     resultsFile -->|"sample"| page["Web page"]
     snapshotFile -->|"sample"| page
-    snapshotFile -->|"sample"| api["API, using the<br/>same metrics"]
+    snapshotFile -->|"sample"| api["API, running the<br/>same core on uploads"]
 
     page --> visitor(["Visitor"])
-    api --> integrator(["Other programs"])
+    api <-->|"upload a file,<br/>read its figures"| integrator(["Other programs"])
 ```
 
 A file becomes figures in two steps. First, each valid record adds to the counts in a Plant Snapshot, and each Invalid Row is listed there with its errors. Then small functions calculate every figure from those counts.
@@ -50,7 +50,7 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | --- | --- | --- |
 | Core | [`core/`](src/manufacturing_data_intelligence/core/) | Reads files, checks records, counts and calculates. It uses only the Python standard library and knows nothing about the API. |
 | Command | [`cli.py`](src/manufacturing_data_intelligence/cli.py) | Runs the core on one file, prints the main figures and saves both result files. |
-| API | [`api/`](src/manufacturing_data_intelligence/api/) | Answers requests for the figures of the built-in sample. It calculates nothing itself; it calls the core. |
+| API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Web page | [`web/`](web/) | Shows the saved sample results. It is a static page and doesn't need the API. |
 | Pipeline | [`ci.yml`](.github/workflows/ci.yml) | Runs every check on each pull request, and publishes the page from `main`. |
 
@@ -69,6 +69,7 @@ The main design choices, each with its decision record:
 | [Python](https://www.python.org/) 3.13 | The core, the command and the API |
 | [FastAPI](https://fastapi.tiangolo.com/) and [Uvicorn](https://uvicorn.dev/) | The API, and the server that runs it |
 | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | Reading the API's settings from the environment |
+| [python-multipart](https://github.com/Kludex/python-multipart) | Reading uploaded files in the API |
 | [Scalar](https://scalar.com/) | The API's interactive documentation |
 | HTML, CSS and JavaScript | The web page, with no framework and no build tools |
 | [uv](https://docs.astral.sh/uv/) | Installing Python and the packages, at the exact versions in `uv.lock` |
@@ -157,13 +158,23 @@ uv run uvicorn --factory manufacturing_data_intelligence.api.app:create_app
 
 Go to <http://127.0.0.1:8000/docs> for the interactive documentation, which describes every address and can send requests. If port 8000 is taken, add `--port 8001` to the command and use that number in the addresses.
 
-Every figure belongs to an Analysis. The only one for now is the built-in sample, with the ID `sample`:
+Every figure belongs to an Analysis, which has its own ID. The built-in sample is always there, with the ID `sample`:
 
 ```sh
 curl http://127.0.0.1:8000/api/v1/analyses/sample/metrics/summary
 ```
 
-These addresses come after `/api/v1/analyses/sample`:
+To analyze your own file, upload it in a form field named `file`:
+
+```sh
+curl -F "file=@path/to/production.csv" http://127.0.0.1:8000/api/v1/analyses
+```
+
+The answer has the new `analysis_id` and the Plant Snapshot. Use that ID in place of `sample` to read the figures. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
+
+An upload is refused if it is larger than 10 MB (10,485,760 bytes), is not a CSV or JSON file, is an Unusable File, or has more than 20,000 errors. The `MAX_FIELD_ERRORS` setting changes the last limit.
+
+These addresses come after `/api/v1/analyses/` and the ID:
 
 | Address | Answer |
 | --- | --- |
@@ -225,13 +236,13 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 235 Python tests and 24 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 285 Python tests and 24 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
-| Core | 175 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
+| Core | 186 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 38 | Each address gives the right answer, errors share one format, and the documented examples are real answers. |
+| API | 77 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
 | Page | 24 | Figures, breakdowns and Invalid Rows are turned into the right text, and no sample name is written into the page's code. |
 
@@ -263,17 +274,19 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 
 **Not available yet**
 
-- **Uploads.** Only the command can analyze your own file. The page's upload button is turned off, and the API only serves the sample. [Record 6](docs/adr/0006-azure-sql-for-analyses.md) describes a way to store uploads, with its costs, but it has not been built.
+- **Uploads on the page.** Its upload button is turned off. Use the command or the API for your own file.
+- **Lasting storage for uploads.** The API keeps Analyses in memory, so they are gone when it stops. It keeps at most 100 MB and removes the oldest first. Analyses older than seven days are removed when a new one is created. [Record 6](docs/adr/0006-azure-sql-for-analyses.md) describes a database for them, with its costs, but it has not been built.
 - **A hosted API.** It only runs on your own computer.
 
 **Results of the design**
 
+- **No user accounts.** An ID that can't be guessed is all that protects an uploaded Analysis, and the number of uploads is not limited.
 - **No trends over time and no temperature figures.** Both values are checked and then dropped, which keeps the snapshot small. ([Record 5](docs/adr/0005-no-time-dimension.md))
 - **Some good values are lost.** A row with only a wrong temperature is left out completely. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
 - **Values are never corrected.** Spaces around a value are removed, but `completed` is an unknown status, not a guess at `Completed`.
 - **One file at a time.** Snapshots can't be added together, because a duplicate that spans two files would be counted twice. ([Record 1](docs/adr/0001-counters-first-metrics-on-read.md))
-- **Memory grows with the file.** JSON files are loaded whole. CSV files are read row by row, but one small key per valid row is kept to find duplicates.
-- **Limits can only be changed in code.** They are in `ValidationRules`; the command has no option for them.
+- **Memory grows with the file.** The text of a JSON file is loaded whole, while a CSV file is read row by row. For both, one small key per valid row is kept to find duplicates.
+- **Limits can only be changed in code.** They are in `ValidationRules`; neither the command nor the API has an option for them.
 - **Average Cycle Time has no unit**, because the source file doesn't give one.
 
 **Setup**
@@ -290,7 +303,7 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 - write the code, the tests, the page and the documentation, in separate steps
 - review each step
 
-The project's author made the design decisions. Examples are the meaning of Production Count, Machines as the center of the model, looking up uploads by ID, and Azure SQL as the storage. The last two are decisions only; they are not built yet.
+The project's author made the design decisions. Examples are the meaning of Production Count, Machines as the center of the model, looking up uploads by ID, and Azure SQL as the storage. The last one is only a decision; it is not built yet.
 
 The expected sample figures were calculated separately from the project's code and then compared with its results.
 
