@@ -1,11 +1,11 @@
 """Turn a source file into a Plant Snapshot."""
 
 from datetime import datetime
-from pathlib import Path
+from typing import BinaryIO
 
 from manufacturing_data_intelligence.core.data_errors import InvalidRow
 from manufacturing_data_intelligence.core.events import CycleEvent
-from manufacturing_data_intelligence.core.readers import read_csv
+from manufacturing_data_intelligence.core.readers import read_rows
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 from manufacturing_data_intelligence.core.validation import (
     DEFAULT_RULES,
@@ -16,12 +16,16 @@ from manufacturing_data_intelligence.core.validation import (
 )
 
 
-def analyze_csv(
-    source: Path, generated_at: datetime, rules: ValidationRules = DEFAULT_RULES
+def analyze_file(
+    file: BinaryIO,
+    file_name: str,
+    generated_at: datetime,
+    rules: ValidationRules = DEFAULT_RULES,
 ) -> PlantSnapshot:
-    snapshot = PlantSnapshot(BatchMetadata(source.name, generated_at))
+    """Take an open file, not a path, so that an upload doesn't have to be saved first."""
+    snapshot = PlantSnapshot(BatchMetadata(file_name, generated_at))
     seen_keys = set()
-    for row_number, row in enumerate(read_csv(source), start=1):
+    for row_number, row in enumerate(read_rows(file, file_name), start=1):
         result = parse_cycle_event(row, rules)
         if not isinstance(result, CycleEvent):
             snapshot.record_invalid_row(InvalidRow(row_number, tuple(result)))

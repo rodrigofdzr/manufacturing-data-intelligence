@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.readers import read_csv
 from manufacturing_data_intelligence.core.snapshot import (
     BatchMetadata,
@@ -20,7 +20,8 @@ GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 def analyze(folder: Path, *rows: str) -> PlantSnapshot:
     source = folder / "production.csv"
     source.write_text("\n".join([HEADER, *rows]) + "\n", encoding="utf-8")
-    return analyze_csv(source, GENERATED_AT)
+    with source.open("rb") as file:
+        return analyze_file(file, source.name, GENERATED_AT)
 
 
 def test_every_source_record_is_counted(tmp_path: Path) -> None:
@@ -127,7 +128,8 @@ def test_csv_is_streamed(tmp_path: Path) -> None:
 
     tracemalloc.start()
     try:
-        record_count = sum(1 for _ in read_csv(source))
+        with source.open("rb") as file:
+            record_count = sum(1 for _ in read_csv(file))
         _, peak_memory = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()

@@ -6,7 +6,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.file_errors import (
+    UnsupportedFileTypeError,
+    UnusableFileError,
+)
+from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import build_results_report
 
@@ -15,7 +19,7 @@ def main() -> int:
     arguments = _parse_arguments()
     try:
         _analyze(arguments.source, arguments.output_dir)
-    except OSError as error:
+    except (OSError, UnusableFileError, UnsupportedFileTypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
@@ -24,8 +28,10 @@ def main() -> int:
 def _parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="mdi", description=__doc__)
     commands = parser.add_subparsers(required=True)
-    analyze = commands.add_parser("analyze", help="analyze a CSV file of production records")
-    analyze.add_argument("source", type=Path, help="the CSV file to read")
+    analyze = commands.add_parser(
+        "analyze", help="analyze a CSV or JSON file of production records"
+    )
+    analyze.add_argument("source", type=Path, help="the CSV or JSON file to read")
     analyze.add_argument(
         "--output-dir",
         type=Path,
@@ -36,7 +42,10 @@ def _parse_arguments() -> argparse.Namespace:
 
 
 def _analyze(source: Path, output_dir: Path) -> None:
-    snapshot = analyze_csv(source, generated_at=datetime.now(UTC).replace(microsecond=0))
+    with source.open("rb") as file:
+        snapshot = analyze_file(
+            file, source.name, generated_at=datetime.now(UTC).replace(microsecond=0)
+        )
     report = build_results_report(snapshot)
 
     output_dir.mkdir(parents=True, exist_ok=True)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
@@ -115,7 +115,8 @@ EXPECTED_SNAPSHOT = {
 def analyze_rows(folder: Path) -> PlantSnapshot:
     source = folder / "production.csv"
     source.write_text("\n".join([HEADER, *ROWS]) + "\n", encoding="utf-8")
-    return analyze_csv(source, GENERATED_AT)
+    with source.open("rb") as file:
+        return analyze_file(file, source.name, GENERATED_AT)
 
 
 def test_snapshot_keeps_a_fixed_order_and_full_precision(tmp_path: Path) -> None:

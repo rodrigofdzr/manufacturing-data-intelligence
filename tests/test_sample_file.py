@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
@@ -15,7 +15,8 @@ SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 
 @pytest.fixture(scope="module")
 def snapshot() -> PlantSnapshot:
-    return analyze_csv(SAMPLE_FILE, datetime(2026, 1, 1, 12, 0, tzinfo=UTC))
+    with SAMPLE_FILE.open("rb") as file:
+        return analyze_file(file, SAMPLE_FILE.name, datetime(2026, 1, 1, 12, 0, tzinfo=UTC))
 
 
 def test_report_has_the_expected_figures(snapshot: PlantSnapshot) -> None:

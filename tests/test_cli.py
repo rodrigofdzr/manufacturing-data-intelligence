@@ -1,9 +1,12 @@
 """The command as a user runs it: its files, its output and its exit codes."""
 
+import csv
 import json
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROWS = """\
 Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature
@@ -67,3 +70,40 @@ def test_analyze_explains_a_missing_file(tmp_path: Path) -> None:
     assert "missing.csv" in result.stderr
     assert "Traceback" not in result.stderr
     assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("file_name", "content", "message"),
+    [
+        ("production.csv", "", "error: The file is empty.\n"),
+        ("production.json", "{}", "error: The file must be a JSON array of record objects.\n"),
+        # The problem comes after a valid row, so some of the file has already been read.
+        (
+            "production.csv",
+            f'{ROWS}"unclosed',
+            "error: The file is not valid CSV from line 7. Check for a missing quote.\n",
+        ),
+        ("production.txt", ROWS, "error: Unsupported file type. Use a .csv or .json file.\n"),
+    ],
+)
+def test_analyze_explains_a_file_it_cannot_use_and_writes_nothing(
+    tmp_path: Path, file_name: str, content: str, message: str
+) -> None:
+    source = tmp_path / file_name
+    source.write_text(content, encoding="utf-8")
+    output = tmp_path / "output"
+
+    result = run_mdi("analyze", source, "--output-dir", output)
+
+    assert (result.returncode, result.stdout, result.stderr) == (1, "", message)
+    assert not output.exists()
+
+
+def test_analyze_accepts_json(tmp_path: Path) -> None:
+    source = tmp_path / "production.json"
+    source.write_text(json.dumps(list(csv.DictReader(ROWS.splitlines()))), encoding="utf-8")
+
+    result = run_mdi("analyze", source, "--output-dir", tmp_path / "output")
+
+    assert (result.returncode, result.stderr) == (0, "")
+    assert "Total records:        5\nInvalid rows:         1\n" in result.stdout

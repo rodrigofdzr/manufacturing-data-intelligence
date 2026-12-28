@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.ingestion import analyze_csv
+from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 from manufacturing_data_intelligence.core.validation import DEFAULT_RULES, ValidationRules
@@ -33,7 +33,8 @@ def analyze(
         writer = csv.DictWriter(file, fieldnames=list(VALID_ROW))
         writer.writeheader()
         writer.writerows(VALID_ROW | change for change in changes)
-    return analyze_csv(source, GENERATED_AT, rules)
+    with source.open("rb") as file:
+        return analyze_file(file, source.name, GENERATED_AT, rules)
 
 
 def found_errors(snapshot: PlantSnapshot) -> list[tuple[int, str | None, str]]:
@@ -323,7 +324,8 @@ def analyze_text(folder: Path, *lines: str) -> PlantSnapshot:
     """Analyze lines exactly as written, for rows that don't fit the header."""
     source = folder / "production.csv"
     source.write_text("\n".join([",".join(VALID_ROW), *lines]) + "\n", encoding="utf-8")
-    return analyze_csv(source, GENERATED_AT)
+    with source.open("rb") as file:
+        return analyze_file(file, source.name, GENERATED_AT)
 
 
 def test_row_with_too_few_columns_is_missing_the_rest(tmp_path: Path) -> None:
