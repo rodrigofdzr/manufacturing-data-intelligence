@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Deployment diagram (C4)</title>
+<desc id="d">GitHub Actions runs every check first. It then stores the API image in the GitHub Container Registry, updates the app on Azure without a stored password, and publishes the web page to GitHub Pages. The API runs in zero to three copies on Azure Container Apps. It downloads its image from the registry and signs in to Azure SQL Database with a managed identity.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker></defs>
+<rect width="1200" height="690" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
+<rect x="30" y="30" width="430" height="610" rx="8" fill="#fafbfd" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="44" y="612" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">GitHub</text>
+<text x="44" y="629" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Deployment node]</text>
+<rect x="700" y="30" width="470" height="610" rx="8" fill="#fafbfd" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="714" y="612" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">Azure</text>
+<text x="714" y="629" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Deployment node: one resource group]</text>
+<rect x="725" y="60" width="420" height="260" rx="8" fill="#eef4fb" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="739" y="292" font-size="15.5" fill="#1b2433" font-weight="700" text-anchor="start">Azure Container Apps</text>
+<text x="739" y="309" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="start">[Deployment node: 0 to 3 copies]</text>
+<rect x="65" y="60" width="360" height="110" rx="6" fill="#ffffff" stroke="#2a6fb8" stroke-width="2"/>
+<text x="245" y="102" font-size="17.5" fill="#1b2433" font-weight="700" text-anchor="middle">Container Registry</text>
+<text x="245" y="120" font-size="13.5" fill="#1b2433" font-weight="400" text-anchor="middle">[Infrastructure node: GitHub Packages]</text>
+<text x="245" y="142" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Holds the API image</text>
+<rect x="65" y="265" width="360" height="110" rx="6" fill="#ffffff" stroke="#2a6fb8" stroke-width="2"/>
+<text x="245" y="307" font-size="17.5" fill="#1b2433" font-weight="700" text-anchor="middle">GitHub Actions</text>
+<text x="245" y="325" font-size="13.5" fill="#1b2433" font-weight="400" text-anchor="middle">[Infrastructure node: pipeline]</text>
+<text x="245" y="347" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Runs every check first</text>
+<rect x="65" y="465" width="360" height="110" rx="6" fill="#2a6fb8"/>
+<text x="245" y="507" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Web page</text>
+<text x="245" y="525" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: JavaScript, GitHub Pages]</text>
+<text x="245" y="547" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Static files and the sample results</text>
+<rect x="765" y="90" width="340" height="130" rx="6" fill="#2a6fb8"/>
+<text x="935" y="132.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">API</text>
+<text x="935" y="150.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Python, FastAPI]</text>
+<text x="935" y="172.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">0.25 CPU and 0.5 GB of memory</text>
+<text x="935" y="191.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">for each copy</text>
+<path d="M765 467V568A170 12 0 0 0 1105 568V467" fill="#2a6fb8"/><ellipse cx="935" cy="467" rx="170" ry="12" fill="#2a6fb8" stroke="#ffffff" stroke-width="1.5"/>
+<text x="935" y="513.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Database</text>
+<text x="935" y="531.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Azure SQL Database, free tier]</text>
+<text x="935" y="553.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Pauses when nobody uses it</text>
+<path d="M245 265V172" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M245 375V463" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M765 120H427" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M425 320H580V185H763" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M1040 220V455" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="590" y="660" width="15" height="15" rx="3" fill="#2a6fb8"/>
+<text x="612" y="672" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Container</text>
+<rect x="703.7" y="660" width="15" height="15" rx="3" fill="#ffffff" stroke="#2a6fb8" stroke-width="2"/>
+<text x="725.7" y="672" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Infrastructure node</text>
+<rect x="890.4000000000001" y="660" width="15" height="15" rx="3" fill="#fafbfd" stroke="#5b6778" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="912.4" y="672" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Deployment node</text>
+<rect x="179.2" y="208" width="131.6" height="21" fill="#fafbfd"/>
+<text x="245" y="223" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Pushes the image</text>
+<rect x="171.475" y="409" width="147.05" height="21" fill="#fafbfd"/>
+<text x="245" y="424" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Publishes the page</text>
+<text x="580" y="110" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Downloads its image</text>
+<rect x="479.438" y="227" width="201.125" height="57" fill="#ffffff"/>
+<text x="580" y="242" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Updates the app</text>
+<text x="580" y="260" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">without a stored password</text>
+<text x="580" y="278" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[OpenID Connect]</text>
+<rect x="973.428" y="347" width="133.145" height="57" fill="#fafbfd"/>
+<text x="1040" y="362" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Signs in without</text>
+<text x="1040" y="380" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">a password</text>
+<text x="1040" y="398" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[managed identity]</text>
+<text x="24" y="672" font-size="14.5" fill="#4d5a6e" font-weight="600" text-anchor="start">Deployment diagram (C4)</text>
+</svg>

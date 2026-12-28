@@ -75,8 +75,12 @@ _Avoid_: Invalid file, bad upload
 ### Results
 
 **Plant Snapshot**:
-The saved counts for every Machine and Product in one source file, together with its Invalid Rows.
+A picture of the plant's production as recorded in one source file: the counts for every Machine and Product, together with the file's Invalid Rows. It covers the period of the file's records, not the moment the file was analyzed.
 _Avoid_: Report, dump, state
+
+**Figure**:
+A number worked out from the counts in a Plant Snapshot. A production figure, such as Total Parts, covers valid records only; a data quality figure, such as Error Rate, also covers Invalid Rows.
+_Avoid_: Statistic, KPI, result
 
 **Results Report**:
 The figures derived from a Plant Snapshot for people to read.
