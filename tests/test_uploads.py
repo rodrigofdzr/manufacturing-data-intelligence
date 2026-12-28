@@ -317,36 +317,46 @@ def test_sample_never_needs_storage(address: str) -> None:
 
 
 class SlowStore(InMemorySnapshotStore):
-    """Holds an upload until the test lets it continue."""
+    """Holds uploads until the test lets them continue, and counts how many it is holding."""
 
     def __init__(self) -> None:
         super().__init__()
         self.reached = Event()
         self.may_continue = Event()
+        self.waiting = 0
+        self.most_waiting = 0
 
     def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
+        self.waiting += 1
+        self.most_waiting = max(self.most_waiting, self.waiting)
         self.reached.set()
         assert self.may_continue.wait(timeout=5)
         super().save(analysis_id, snapshot, created_at)
+        self.waiting -= 1
 
 
-def test_other_requests_are_answered_during_an_upload() -> None:
+def test_uploads_are_analyzed_one_at_a_time_without_holding_up_other_requests() -> None:
     store = SlowStore()
-    # `with` makes both requests share one event loop, as they do on a real server.
+    # `with` makes all requests share one event loop, as they do on a real server.
     client = TestClient(create_app(Settings(allowed_origins=[]), store))
-    with client, ThreadPoolExecutor() as threads:
-        upload = threads.submit(
-            client.post, ANALYSES, files={"file": ("production.csv", SMALL_FILE)}
-        )
+    # More uploads than the 40 worker threads that FastAPI has for all requests together.
+    with client, ThreadPoolExecutor(max_workers=50) as threads:
+        uploads = [
+            threads.submit(client.post, ANALYSES, files={"file": ("a.csv", SMALL_FILE)})
+            for _ in range(50)
+        ]
         assert store.reached.wait(timeout=5)
 
         health = client.get("/health")
-        upload_was_running = not upload.done()
+        # Unlike `/health`, this one needs a worker thread.
+        sample = client.get(f"{ANALYSES}/sample/metadata")
+        uploads_were_waiting = not any(upload.done() for upload in uploads)
         store.may_continue.set()
 
-        assert health.status_code == 200
-        assert upload_was_running
-        assert upload.result().status_code == 201
+        assert (health.status_code, sample.status_code) == (200, 200)
+        assert uploads_were_waiting
+        assert [upload.result().status_code for upload in uploads] == [201] * 50
+    assert store.most_waiting == 1
 
 
 def test_file_with_too_many_errors_is_refused_and_not_saved() -> None:

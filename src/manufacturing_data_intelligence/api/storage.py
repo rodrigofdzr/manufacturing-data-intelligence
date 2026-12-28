@@ -55,7 +55,7 @@ class InMemorySnapshotStore:
         self._lock = Lock()
 
     def save(self, analysis_id: str, snapshot: PlantSnapshot, created_at: datetime) -> None:
-        snapshot_json = json.dumps(snapshot.to_dict(), ensure_ascii=False).encode("utf-8")
+        snapshot_json = json.dumps(snapshot.to_dict()).encode("ascii")
         with self._lock:
             self._saved[analysis_id] = _SavedAnalysis(created_at, snapshot_json)
             self._make_room()

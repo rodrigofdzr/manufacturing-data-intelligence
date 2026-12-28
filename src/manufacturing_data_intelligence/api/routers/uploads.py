@@ -1,10 +1,12 @@
 """Create an Analysis from an uploaded file."""
 
+import json
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, File, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi.responses import Response
 
 from manufacturing_data_intelligence.api.dependencies import CurrentSettings, Store
 from manufacturing_data_intelligence.api.documentation import example_answer, example_error
@@ -20,6 +22,14 @@ LONGEST_FILE_NAME = 255
 router = APIRouter(tags=["Analyses"])
 
 
+async def analysis_turn() -> AsyncIterator[None]:
+    """Mark the time one upload spends on its analysis, so that FastAPI can limit how many run.
+
+    One analysis can take most of the server's memory, so two at once could stop it.
+    """
+    yield
+
+
 # Not `async`: FastAPI then runs it in a worker thread, so other requests don't have to wait.
 @router.post(
     "/api/v1/analyses",
@@ -27,6 +37,9 @@ router = APIRouter(tags=["Analyses"])
     status_code=201,
     response_model=CreatedAnalysis,
     max_body_size=MAX_REQUEST_BYTES,
+    # With "function", a turn ends before the answer is sent. Otherwise, somebody with a slow
+    # connection would keep everybody else waiting.
+    dependencies=[Depends(analysis_turn, scope="function", max_concurrency=1)],
     responses={
         **example_answer(
             {
@@ -55,7 +68,7 @@ def create_analysis(
     file: Annotated[UploadFile, File(description="A CSV or JSON file of at most 10 MB")],
     store: Store,
     settings: CurrentSettings,
-) -> JSONResponse:
+) -> Response:
     if (file.size or 0) > MAX_FILE_BYTES:
         raise ApiError(413, "content_too_large", FILE_TOO_LARGE)
     file_name = _clean_file_name(file.filename or "")
@@ -69,10 +82,13 @@ def create_analysis(
     # There is nothing at the ID itself, so point to the whole Results Report.
     location = request.app.url_path_for("read_summary", analysis_id=analysis_id)
     # A finished response, because FastAPI would turn a dict into JSON outside the worker thread.
-    return JSONResponse(
-        {"analysis_id": analysis_id, "snapshot": snapshot.to_dict()},
+    # `json.dumps` writes special characters as codes such as `\u00e9`. Without that, one emoji
+    # would make Python use four times the memory for the whole text.
+    return Response(
+        json.dumps({"analysis_id": analysis_id, "snapshot": snapshot.to_dict()}),
         status_code=201,
         headers={"Location": location},
+        media_type="application/json",
     )
 
 

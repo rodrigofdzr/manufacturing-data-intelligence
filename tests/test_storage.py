@@ -97,7 +97,7 @@ def test_nothing_is_lost_when_many_requests_run_at_once(store: SnapshotStore) ->
 
 
 def test_memory_makes_room_by_removing_the_oldest_analyses() -> None:
-    size_of_one = len(json.dumps(snapshot_of("a.csv").to_dict(), ensure_ascii=False).encode())
+    size_of_one = len(json.dumps(snapshot_of("a.csv").to_dict()))
     store = InMemorySnapshotStore(max_bytes=size_of_one * 3)
 
     for analysis_id in ("a", "b", "c", "d"):
