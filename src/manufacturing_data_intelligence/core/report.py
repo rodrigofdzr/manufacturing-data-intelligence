@@ -6,7 +6,7 @@ The sections with their own function are also served separately by the API, so b
 from typing import Any
 
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, ProductOutput
+from manufacturing_data_intelligence.core.snapshot import Machine, PlantSnapshot, ProductOutput
 
 
 def build_results_report(snapshot: PlantSnapshot) -> dict[str, Any]:
@@ -58,46 +58,80 @@ def audit_section(snapshot: PlantSnapshot) -> dict[str, Any]:
     return {**data_quality_section(snapshot), "error_rate_percentage": _error_rate(snapshot)}
 
 
-def machines_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+def machine_totals_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    """Every Machine without its Products."""
     return {
         machine_id: {
-            "total_parts": machine.total_parts,
-            "good_parts": machine.good_parts,
-            "defective_parts": machine.defective_parts,
-            "total_defects": machine.total_defects,
+            **_output_counts(machine),
             "average_cycle_time": _round_average(metrics.average_cycle_time(snapshot, machine_id)),
-            "products": _shares(machine.outputs_by_product, machine.good_parts),
         }
         for machine_id, machine in sorted(snapshot.machines.items())
     }
 
 
-def products_section(snapshot: PlantSnapshot) -> dict[str, Any]:
-    section = {}
-    for product_id, outputs in sorted(metrics.outputs_by_product(snapshot).items()):
-        total = metrics.add_up(outputs.values())
-        section[product_id] = {
-            "total_parts": total.total_parts,
-            "good_parts": total.good_parts,
-            "defective_parts": total.defective_parts,
-            "total_defects": total.total_defects,
-            "machines": _shares(outputs, total.good_parts),
+def machines_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    return {
+        machine_id: {
+            **totals,
+            "products": _shares(
+                snapshot.machines[machine_id].outputs_by_product, totals["good_parts"]
+            ),
         }
-    return section
+        for machine_id, totals in machine_totals_section(snapshot).items()
+    }
+
+
+def product_totals_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    """Every Product without the Machines that made it."""
+    return {
+        product_id: _output_counts(metrics.add_up(outputs.values()))
+        for product_id, outputs in sorted(metrics.outputs_by_product(snapshot).items())
+    }
+
+
+def products_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    outputs = metrics.outputs_by_product(snapshot)
+    return {
+        product_id: {**totals, "machines": _shares(outputs[product_id], totals["good_parts"])}
+        for product_id, totals in product_totals_section(snapshot).items()
+    }
+
+
+def product_on_machine_section(
+    snapshot: PlantSnapshot, machine_id: str, product_id: str
+) -> dict[str, Any]:
+    """One Product on one Machine. If the Machine didn't make it, this raises KeyError."""
+    machine = snapshot.machines[machine_id]
+    output = machine.outputs_by_product[product_id]
+    return {
+        **_output_counts(output),
+        "share_percentage": _share_percentage(output, machine.good_parts),
+    }
+
+
+def _output_counts(output: Machine | ProductOutput) -> dict[str, int]:
+    return {
+        "total_parts": output.total_parts,
+        "good_parts": output.good_parts,
+        "defective_parts": output.defective_parts,
+        "total_defects": output.total_defects,
+    }
 
 
 def _shares(outputs: dict[str, ProductOutput], all_good_parts: int) -> dict[str, Any]:
-    """Without any Good Parts to share out, every share is zero, like the Error Rate."""
     return {
         output_id: {
             "good_parts": output.good_parts,
             "defective_parts": output.defective_parts,
-            "share_percentage": (
-                round(output.good_parts / all_good_parts * 100, 2) if all_good_parts > 0 else 0.0
-            ),
+            "share_percentage": _share_percentage(output, all_good_parts),
         }
         for output_id, output in sorted(outputs.items())
     }
+
+
+def _share_percentage(output: ProductOutput, all_good_parts: int) -> float:
+    """Without any Good Parts to share out, every share is zero, like the Error Rate."""
+    return round(output.good_parts / all_good_parts * 100, 2) if all_good_parts > 0 else 0.0
 
 
 def _error_rate(snapshot: PlantSnapshot) -> float:
