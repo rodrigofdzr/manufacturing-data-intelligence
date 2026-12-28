@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from manufacturing_data_intelligence.core import metrics
+from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 from manufacturing_data_intelligence.core.ingestion import analyze_csv
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
@@ -340,3 +341,23 @@ def test_trailing_commas_are_harmless(tmp_path: Path) -> None:
     snapshot = analyze_text(tmp_path, "2026-01-01 08:00:00,MC-001,PRD-001,10.0,Completed,0,40.0,, ")
 
     assert found_errors(snapshot) == []
+
+
+def test_invalid_rows_can_be_filtered_by_error_type(tmp_path: Path) -> None:
+    snapshot = analyze(
+        tmp_path,
+        {"Cycle Time": "", "Temperature": "-1"},
+        {"Temperature": "101"},
+        {"Timestamp": "2026-01-01 08:01:00"},
+        {"Defect Count": "many"},
+    )
+
+    def row_numbers(error_code: DataErrorCode | None = None) -> list[int]:
+        return [row.row_number for row in metrics.invalid_rows(snapshot, error_code)]
+
+    assert row_numbers() == [1, 2, 4]
+    # A row with several errors is found under each of them, and still shows them all.
+    assert row_numbers(DataErrorCode.MISSING_VALUE) == [1]
+    assert row_numbers(DataErrorCode.OUT_OF_RANGE) == [1, 2]
+    assert len(metrics.invalid_rows(snapshot, DataErrorCode.OUT_OF_RANGE)[0].errors) == 2
+    assert row_numbers(DataErrorCode.UNKNOWN_VALUE) == []
