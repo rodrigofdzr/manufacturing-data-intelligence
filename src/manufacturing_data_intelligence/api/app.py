@@ -14,7 +14,8 @@ from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
 from manufacturing_data_intelligence.api.storage import InMemorySnapshotStore, SnapshotStore
 from manufacturing_data_intelligence.api.upload_limits import refuse_large_requests
 
-MAX_LOOKUPS_AT_ONCE = 10
+# A lookup of the largest possible Analysis briefly needs about 100 MB, and the server has 512.
+MAX_LOOKUPS_AT_ONCE = 2
 
 
 def create_app(settings: Settings | None = None, store: SnapshotStore | None = None) -> FastAPI:

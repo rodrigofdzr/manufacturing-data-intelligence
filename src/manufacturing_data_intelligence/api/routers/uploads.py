@@ -31,6 +31,10 @@ async def analysis_turn() -> AsyncIterator[None]:
     """Mark the time one upload spends on its analysis, so that FastAPI can limit how many run.
 
     One analysis can take most of the server's memory, so two at once could stop it.
+
+    A turn includes saving, even though that can take a minute while the database wakes up. The
+    figures stay in memory until they are saved, so letting others start would fill it up. Those
+    others couldn't save anything before the database is awake either.
     """
     yield
 

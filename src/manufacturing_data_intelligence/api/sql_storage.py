@@ -60,8 +60,10 @@ class SqlSnapshotStore:
 
     def find(self, analysis_id: str) -> PlantSnapshot | None:
         with self._database() as cursor:
+            # As bytes, because the driver needs four times the size of a text to fetch it.
             cursor.execute(
-                "SELECT snapshot FROM dbo.analysis_snapshots WHERE id = %(id)s",
+                "SELECT CAST(snapshot AS varbinary(max)) FROM dbo.analysis_snapshots"
+                " WHERE id = %(id)s",
                 {"id": analysis_id},
             )
             row = cursor.fetchone()
