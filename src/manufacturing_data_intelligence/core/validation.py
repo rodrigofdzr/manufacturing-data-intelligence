@@ -6,19 +6,15 @@ from datetime import datetime
 from typing import Any
 
 from manufacturing_data_intelligence.core.data_errors import DataErrorCode, FieldError
-from manufacturing_data_intelligence.core.events import CycleEvent, ProductionStatus
+from manufacturing_data_intelligence.core.events import (
+    EVENT_FIELD_BY_COLUMN,
+    CycleEvent,
+    ProductionStatus,
+)
 from manufacturing_data_intelligence.core.readers import SURPLUS_VALUES
 
-# The required columns, and the Cycle Event field each one fills.
-EVENT_FIELD_BY_COLUMN = {
-    "Timestamp": "timestamp",
-    "Machine ID": "machine_id",
-    "Product ID": "product_id",
-    "Cycle Time": "cycle_time",
-    "Production Status": "production_status",
-    "Defect Count": "defect_count",
-    "Temperature": "temperature",
-}
+# The largest whole number that every JSON reader keeps exact. The limit also keeps sums finite.
+LARGEST_NUMBER = 2**53 - 1
 
 
 @dataclass(frozen=True)
@@ -85,10 +81,21 @@ def duplicate_error(row: dict[str, Any], rules: ValidationRules) -> FieldError:
 
 
 def _parse_text(row: dict[str, Any], column: str) -> str | FieldError:
+    """Read JSON numbers as text too, so that both formats follow the same rules."""
     raw_value = row[column]
-    text: str = (raw_value or "").strip()
+    if raw_value is None:
+        return FieldError(column, DataErrorCode.MISSING_VALUE, raw_value, "Must not be empty")
+    # Python counts True as the number 1, so it has to be ruled out by name.
+    if isinstance(raw_value, bool) or not isinstance(raw_value, str | int | float):
+        message = "Must be text or a number"
+        return FieldError(column, DataErrorCode.INVALID_FORMAT, raw_value, message)
+    text = str(raw_value).strip()
     if not text:
         return FieldError(column, DataErrorCode.MISSING_VALUE, raw_value, "Must not be empty")
+    # Loggers that lose power can leave these invisible characters behind.
+    if "\0" in text:
+        message = "Must not contain NUL characters"
+        return FieldError(column, DataErrorCode.INVALID_FORMAT, raw_value, message)
     return text
 
 
@@ -99,8 +106,8 @@ def _parse_timestamp(row: dict[str, Any], column: str) -> datetime | FieldError:
     error = FieldError(
         column, DataErrorCode.INVALID_FORMAT, row[column], "Must be an ISO 8601 date and time"
     )
-    # Python reads a date without a time as midnight, which would be a guess.
-    if len(text) <= len("2026-01-01"):
+    # Python reads a date alone as midnight, and some timestamps in milliseconds as a date in 1767.
+    if "T" not in text and " " not in text:
         return error
     try:
         return datetime.fromisoformat(text)
@@ -120,7 +127,7 @@ def _parse_status(row: dict[str, Any], column: str) -> ProductionStatus | FieldE
 
 
 def _parse_number(
-    row: dict[str, Any], column: str, minimum: float, maximum: float = math.inf
+    row: dict[str, Any], column: str, minimum: float, maximum: float = LARGEST_NUMBER
 ) -> float | FieldError:
     text = _parse_text(row, column)
     if isinstance(text, FieldError):
@@ -155,6 +162,9 @@ def _parse_whole_number(row: dict[str, Any], column: str, minimum: int) -> int |
         return error
     if number < minimum:
         return FieldError(column, DataErrorCode.OUT_OF_RANGE, row[column], f"Must be >= {minimum}")
+    if number > LARGEST_NUMBER:
+        message = f"Must be <= {LARGEST_NUMBER}"
+        return FieldError(column, DataErrorCode.OUT_OF_RANGE, row[column], message)
     return number
 
 

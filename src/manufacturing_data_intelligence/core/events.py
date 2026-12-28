@@ -1,8 +1,19 @@
-"""One validated production record."""
+"""One validated production record, and the columns it is read from."""
 
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+
+# The required columns, and the Cycle Event field each one fills.
+EVENT_FIELD_BY_COLUMN = {
+    "Timestamp": "timestamp",
+    "Machine ID": "machine_id",
+    "Product ID": "product_id",
+    "Cycle Time": "cycle_time",
+    "Production Status": "production_status",
+    "Defect Count": "defect_count",
+    "Temperature": "temperature",
+}
 
 
 class ProductionStatus(StrEnum):

@@ -78,6 +78,8 @@ def test_invalid_row_is_left_out_of_every_production_figure(tmp_path: Path) -> N
         ("Timestamp", "01/02/2026 08:00:00"),
         # Python would read a date alone as midnight, which nobody wrote.
         ("Timestamp", "2026-01-01"),
+        # Milliseconds for a day in 2025, which Python would read as the first day of 1767.
+        ("Timestamp", "1767010100000"),
         ("Cycle Time", "fast"),
         ("Cycle Time", "nan"),
         ("Cycle Time", "inf"),
@@ -95,6 +97,11 @@ def test_invalid_row_is_left_out_of_every_production_figure(tmp_path: Path) -> N
         ("Defect Count", "1_0"),
         ("Cycle Time", "\u0664\u0662"),
         ("Defect Count", "\u0664"),
+        # Invisible NUL characters, which a logger can leave behind when it loses power.
+        ("Timestamp", "2026-01-01 08:00:00\0"),
+        ("Machine ID", "MC-001\0"),
+        ("Cycle Time", "10.0\0"),
+        ("Production Status", "Completed\0"),
     ],
 )
 def test_unreadable_value_is_a_format_error(tmp_path: Path, column: str, value: str) -> None:
@@ -132,6 +139,9 @@ def test_status_that_is_not_an_exact_match_is_unknown(tmp_path: Path, status: st
         ("Defect Count", "-1"),
         ("Temperature", "-0.01"),
         ("Temperature", "100.01"),
+        # One more than the largest whole number that every JSON reader keeps exact.
+        ("Cycle Time", "9007199254740992"),
+        ("Defect Count", "9007199254740992"),
     ],
 )
 def test_value_outside_the_default_limits_is_out_of_range(
@@ -144,7 +154,14 @@ def test_value_outside_the_default_limits_is_out_of_range(
 
 @pytest.mark.parametrize(
     ("column", "value"),
-    [("Cycle Time", "0"), ("Defect Count", "0"), ("Temperature", "0"), ("Temperature", "100")],
+    [
+        ("Cycle Time", "0"),
+        ("Defect Count", "0"),
+        ("Temperature", "0"),
+        ("Temperature", "100"),
+        ("Cycle Time", "9007199254740991"),
+        ("Defect Count", "9007199254740991"),
+    ],
 )
 def test_value_exactly_on_a_limit_is_accepted(tmp_path: Path, column: str, value: str) -> None:
     assert found_errors(analyze(tmp_path, {column: value})) == []
