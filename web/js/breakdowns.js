@@ -1,16 +1,17 @@
 // Turns the Machines and Products of a Results Report into the text, bar lengths and shades to draw.
 // Lengths and shades go from 0 to 1 and are only for drawing. Every figure comes from the report.
 
+import { formatNumber } from "./numbers.js";
+
 // A real plant fits in this. A file with a different name in every record would freeze the browser.
 export const LONGEST_LIST = 100;
 
-const number = new Intl.NumberFormat("en-US");
 // Always two decimals, so that the shares line up in the grid.
 const share = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 });
 
 const TEXT_BY_MEASURE = {
-  defective_parts: number.format,
-  good_parts: number.format,
+  defective_parts: formatNumber,
+  good_parts: formatNumber,
   share_percentage: (value) => `${share.format(value)}%`,
 };
 
@@ -19,8 +20,8 @@ export function explainLimit({ machines, products }) {
   const productCount = Object.keys(products).length;
   if (machineCount <= LONGEST_LIST && productCount <= LONGEST_LIST) return "";
   return (
-    `This file has ${number.format(machineCount)} machine names and ` +
-    `${number.format(productCount)} product names. Only the first ${LONGEST_LIST} of each are shown.`
+    `This file has ${formatNumber(machineCount)} machine names and ` +
+    `${formatNumber(productCount)} product names. Only the first ${LONGEST_LIST} of each are shown.`
   );
 }
 
@@ -30,8 +31,8 @@ export function readOutputs(outputs) {
   const largest = Math.max(...shown.map(([, output]) => output.total_parts));
   return shown.map(([name, output]) => ({
     name,
-    goodParts: number.format(output.good_parts),
-    defectiveParts: number.format(output.defective_parts),
+    goodParts: formatNumber(output.good_parts),
+    defectiveParts: formatNumber(output.defective_parts),
     goodLength: proportion(output.good_parts, largest),
     defectiveLength: proportion(output.defective_parts, largest),
   }));

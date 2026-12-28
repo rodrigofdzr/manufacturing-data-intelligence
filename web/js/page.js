@@ -16,7 +16,7 @@ const fileInput = document.querySelector("#file");
 const messages = document.querySelector("#messages");
 const uploadStatus = document.querySelector("#upload-status");
 const uploadProgress = document.querySelector("#upload-progress");
-const showUploadButton = document.querySelector("#show-upload");
+const showResultsButton = document.querySelector("#show-results");
 
 // What the visitor asked for last. An answer that arrives after a newer choice must not replace it.
 let lastChoice;
@@ -34,7 +34,7 @@ fileInput.addEventListener("change", () => {
   // Otherwise, choosing the same file again after correcting it would do nothing.
   fileInput.value = "";
 });
-showUploadButton.addEventListener("click", showUpload);
+showResultsButton.addEventListener("click", showUploadedAnalysis);
 
 async function showSample() {
   const choice = (lastChoice = Symbol("sample"));
@@ -53,7 +53,7 @@ async function showSample() {
 async function upload(file) {
   const choice = (lastChoice = Symbol("upload"));
   sampleStatus.textContent = "";
-  showUploadButton.hidden = true;
+  showResultsButton.hidden = true;
   setUploading(true);
   const tell = (message) => {
     uploadStatus.textContent = message;
@@ -70,10 +70,10 @@ async function upload(file) {
   try {
     uploadedAnalysis = await uploadFile(file, { api: API });
     if (choice === lastChoice) {
-      showUpload();
+      showUploadedAnalysis();
     } else {
       tell("Your file is ready.");
-      showUploadButton.hidden = false;
+      showResultsButton.hidden = false;
     }
   } catch (error) {
     if (error instanceof UploadError) {
@@ -90,11 +90,11 @@ async function upload(file) {
   }
 }
 
-function showUpload() {
+function showUploadedAnalysis() {
   // A sample that is still loading must not replace these results.
   lastChoice = undefined;
   uploadStatus.textContent = "";
-  showUploadButton.hidden = true;
+  showResultsButton.hidden = true;
   showAnalysis(uploadedAnalysis.report, uploadedAnalysis.snapshot);
 }
 

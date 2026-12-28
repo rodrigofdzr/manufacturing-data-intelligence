@@ -2,6 +2,7 @@
 
 import { createElement } from "./elements.js";
 import { listErrorTypes, readInvalidRows } from "./invalid_rows.js";
+import { formatNumber } from "./numbers.js";
 
 const errorTypes = document.querySelector("#error-types");
 const rowsShown = document.querySelector("#invalid-rows-shown");
@@ -9,8 +10,6 @@ const table = document.querySelector("#invalid-rows-table");
 const pages = document.querySelector("#pages");
 const previousButton = document.querySelector("#previous-page");
 const nextButton = document.querySelector("#next-page");
-
-const number = new Intl.NumberFormat("en-US");
 
 let allRows = [];
 let page = 0;
@@ -67,7 +66,7 @@ function showPage() {
   rowsShown.textContent =
     total === 0
       ? "No row has this type of error."
-      : `Showing ${number.format(first)} to ${number.format(last)} of ${number.format(total)}`;
+      : `Showing ${formatNumber(first)} to ${formatNumber(last)} of ${formatNumber(total)}`;
   table.hidden = total === 0;
   for (const body of table.querySelectorAll("tbody")) body.remove();
   table.append(...rows.map(createInvalidRow));
