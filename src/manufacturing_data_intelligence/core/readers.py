@@ -27,6 +27,7 @@ MAX_NESTING = 20
 EMPTY_FILE = "The file is empty."
 NOT_UTF_8 = "The file is not UTF-8 text."
 TOO_DEEP = "The file has values that are nested too deeply."
+NOT_RECORDS = "The file must be a JSON array of record objects."
 
 
 def read_rows(file: BinaryIO, file_name: str) -> Iterator[dict[str, Any]]:
@@ -80,39 +81,85 @@ def read_csv(file: BinaryIO) -> Iterator[dict[str, Any]]:
 
 
 def read_json(file: BinaryIO) -> Iterator[dict[str, Any]]:
-    """Load the whole array, because the standard library can't stream JSON."""
-    records = _load_json(file)
-    if not isinstance(records, list) or not all(isinstance(record, dict) for record in records):
-        raise UnusableFileError("The file must be a JSON array of record objects.")
-    records = [{name.strip(): value for name, value in record.items()} for record in records]
-    # One record without a column is an Invalid Row. The column is only missing if no record has it.
-    if records:
-        _check_not_missing({name for record in records for name in record})
-    rows = [{column: record.get(column) for column in EVENT_FIELD_BY_COLUMN} for record in records]
-    _check_can_be_saved(rows)
-    yield from rows
+    """Yield one row at a time. All records together can take forty times the size of the file."""
+    text = _read_text(file)
+    _check_columns(text)
+    for record in _read_records(text):
+        row = {column: record.get(column) for column in EVENT_FIELD_BY_COLUMN}
+        _check_can_be_saved(row)
+        yield row
 
 
-def _load_json(file: BinaryIO) -> Any:
+def _check_columns(text: str) -> None:
+    """Read until every column has been seen, which is usually in the first record.
+
+    One record without a column is an Invalid Row. The column is only missing if no record has it.
+    """
+    missing = set(EVENT_FIELD_BY_COLUMN)
+    record = None
+    for record in _read_records(text):
+        missing -= record.keys()
+        if not missing:
+            return
+    if record is not None:
+        _check_not_missing(EVENT_FIELD_BY_COLUMN.keys() - missing)
+
+
+def _read_text(file: BinaryIO) -> str:
     try:
         text = file.read().decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise UnusableFileError(NOT_UTF_8) from error
     if not text.strip():
         raise UnusableFileError(EMPTY_FILE)
+    return text
+
+
+def _read_records(text: str) -> Iterator[dict[str, Any]]:
+    """Yield the records with their names trimmed, and explain what is wrong with the file."""
     try:
-        return json.loads(
-            text,
-            object_pairs_hook=_read_object,
-            parse_int=_read_int,
-            parse_float=_read_float,
-            parse_constant=str,  # NaN and Infinity
-        )
+        for record in _read_array(text):
+            if not isinstance(record, dict):
+                raise UnusableFileError(NOT_RECORDS)
+            yield {name.strip(): value for name, value in record.items()}
     except json.JSONDecodeError as error:
         position = f"line {error.lineno}, column {error.colno}"
         raise UnusableFileError(f"The file is not valid JSON ({position}).") from error
     except RecursionError as error:
         raise UnusableFileError(TOO_DEEP) from error
+
+
+def _read_array(text: str) -> Iterator[Any]:
+    """Yield the items of a JSON array one at a time, which the json module can't do itself.
+
+    It can read one value and say where it ended, so only the commas in between are left to us.
+    """
+    position = _skip_spaces(text, 0)
+    if text[position] != "[":
+        JSON_DECODER.decode(text)  # Fails if this isn't JSON at all.
+        raise UnusableFileError(NOT_RECORDS)
+    position = _skip_spaces(text, position + 1)
+    while not text.startswith("]", position):
+        item, position = JSON_DECODER.raw_decode(text, position)
+        yield item
+        position = _skip_spaces(text, position)
+        if text.startswith(",", position):
+            comma = position
+            position = _skip_spaces(text, comma + 1)
+            if text.startswith("]", position):
+                raise json.JSONDecodeError("Comma after the last item", text, comma)
+        elif not text.startswith("]", position):
+            raise json.JSONDecodeError("Expecting a comma or the end of the array", text, position)
+    end = _skip_spaces(text, position + 1)
+    if end < len(text):
+        raise json.JSONDecodeError("Text after the end of the array", text, end)
+
+
+def _skip_spaces(text: str, position: int) -> int:
+    """Return the next position that isn't a space or a line break."""
+    while text.startswith((" ", "\n", "\r", "\t"), position):
+        position += 1
+    return position
 
 
 def _read_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -136,6 +183,14 @@ def _read_float(text: str) -> float | str:
     return number if math.isfinite(number) else text
 
 
+JSON_DECODER = json.JSONDecoder(
+    object_pairs_hook=_read_object,
+    parse_int=_read_int,
+    parse_float=_read_float,
+    parse_constant=str,  # NaN and Infinity
+)
+
+
 def _check_not_missing(names: set[str]) -> None:
     missing = [column for column in EVENT_FIELD_BY_COLUMN if column not in names]
     if missing:
@@ -149,13 +204,13 @@ def _check_not_repeated(names: list[str]) -> None:
         raise UnusableFileError(f"Columns that appear more than once: {', '.join(repeated)}.")
 
 
-def _check_can_be_saved(rows: list[dict[str, Any]]) -> None:
+def _check_can_be_saved(row: dict[str, Any]) -> None:
     """Refuse values that JSON can bring in but that would fail when the results are written."""
-    if any(_is_nested_deeper_than(MAX_NESTING, value) for row in rows for value in row.values()):
+    if any(_is_nested_deeper_than(MAX_NESTING, value) for value in row.values()):
         raise UnusableFileError(TOO_DEEP)
     try:
         # JSON can escape half a character, such as `\ud800`, which no text file can hold.
-        json.dumps(rows, ensure_ascii=False).encode("utf-8")
+        json.dumps(row, ensure_ascii=False).encode("utf-8")
     except UnicodeEncodeError as error:
         raise UnusableFileError("The file has characters that are not valid text.") from error
 

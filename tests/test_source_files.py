@@ -2,6 +2,7 @@
 
 import csv
 import json
+import tracemalloc
 from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
@@ -317,3 +318,39 @@ def test_reading_stops_as_soon_as_there_are_too_many_errors() -> None:
 
     with pytest.raises(TooManyErrorsError):
         analyze_file(file, "a.csv", GENERATED_AT, max_field_errors=7)
+
+
+def test_json_records_are_not_all_kept_in_memory() -> None:
+    # As Python objects, these 50,000 records would take at least twenty times the file's size.
+    content = f"[{RECORD}{',{}' * 50_000}]".encode()
+
+    tracemalloc.start()
+    with pytest.raises(TooManyErrorsError):
+        analyze_file(BytesIO(content), "a.json", GENERATED_AT, max_field_errors=1000)
+    _, most_memory = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    assert most_memory < 5 * len(content)
+
+
+@pytest.mark.parametrize(
+    ("content", "position"),
+    [
+        (f"[{RECORD},]", f"line 1, column {len(RECORD) + 2}"),
+        (f"[{RECORD}", f"line 1, column {len(RECORD) + 2}"),
+        (f"[{RECORD}\n{RECORD}]", "line 2, column 1"),
+        (f"[{RECORD}]\n]", "line 2, column 1"),
+        ("[", "line 1, column 2"),
+    ],
+)
+def test_broken_json_array_says_where_the_problem_is(content: str, position: str) -> None:
+    with pytest.raises(UnusableFileError) as raised:
+        analyze(content, "a.json")
+
+    assert str(raised.value) == f"The file is not valid JSON ({position})."
+
+
+def test_spaces_between_json_records_are_allowed() -> None:
+    other = RECORD.replace("MC-001", "MC-002")
+
+    assert metrics.valid_records(analyze(f" [\n {RECORD} ,\r\n\t{other} ] \n", "a.json")) == 2
