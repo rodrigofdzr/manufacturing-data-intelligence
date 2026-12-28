@@ -314,4 +314,5 @@ The work was driven by a written specification:
 2. **Specification.** The full spec is published as [issue #1](https://github.com/rodrigofdzr/manufacturing-data-intelligence/issues/1).
 3. **Tickets.** The spec was divided into [tickets](https://github.com/rodrigofdzr/manufacturing-data-intelligence/issues?q=is%3Aissue), each with its own acceptance criteria.
 4. **Build.** Coding agents worked on one ticket each. They wrote the tests, the code and the documentation.
-5. **Review.** Claude Code checked each ticket against its criteria before merging it.
+5. **Automatic review.** Claude Code checked each ticket against its criteria before merging it.
+6. **My review.** I read and debugged the code myself, questioned what looked repeated or unclear, and approved each change.
