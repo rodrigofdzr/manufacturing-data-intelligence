@@ -95,8 +95,7 @@ def create_analysis(
         max_pairs=settings.max_pairs,
     )
     analysis_id = keep_analysis(store, snapshot, now)
-    # There is nothing at the ID itself, so point to the whole Results Report.
-    location = request.app.url_path_for("read_summary", analysis_id=analysis_id)
+    location = request.app.url_path_for("read_report", analysis_id=analysis_id)
     # The report comes along, so that nobody has to look up what was just worked out.
     answer = {
         "analysis_id": analysis_id,

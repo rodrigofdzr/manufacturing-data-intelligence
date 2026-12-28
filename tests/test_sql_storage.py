@@ -120,7 +120,7 @@ def test_upload_waits_until_the_database_is_awake(
 
         # The driver is not written in Python. If it held on to Python's lock, these would stop.
         started = monotonic()
-        for address in ("/health", "/docs", f"{ANALYSES}/sample/metadata"):
+        for address in ("/health", "/docs", "/api/v1/metadata/sample"):
             assert client.get(address).status_code == 200
         assert monotonic() - started < 2
         assert not upload.done()
