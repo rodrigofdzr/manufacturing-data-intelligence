@@ -1,0 +1,344 @@
+:root {
+  color-scheme: light dark;
+
+  /* Marking blue and the brass that shows through where it is scribed. The same in both themes. */
+  --marking-blue: #14337a;
+  --on-blue: #ffffff;
+  --on-blue-quiet: #cfdaf5;
+  --brass: #f2c661;
+  --on-brass: #14224a;
+
+  --surface: #f1f4f8;
+  --ink: #14203a;
+  --ink-quiet: #4a586f;
+  --rule: #c5cedb;
+  --bar: #2a55b8;
+
+  /* DIN is the lettering of technical drawings. Apple and Windows devices include a version of it. */
+  --din: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --marking-blue: #112a63;
+    --surface: #0d1526;
+    --ink: #e9eef8;
+    --ink-quiet: #a9b6cc;
+    --rule: #2e3b55;
+    --bar: #7d9ff0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Some elements below set display, which would otherwise show them while they are hidden. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+.column {
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+}
+
+:focus-visible {
+  outline: 3px solid var(--bar);
+  outline-offset: 4px;
+}
+
+/* Introduction */
+
+.intro {
+  position: relative;
+  overflow: hidden;
+  background: var(--marking-blue);
+  color: var(--on-blue);
+}
+
+.intro .column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.intro :focus-visible {
+  outline-color: var(--on-blue);
+}
+
+.scribed-part {
+  position: absolute;
+  top: 50%;
+  right: max(-6rem, calc(50% - 44rem));
+  width: 36rem;
+  translate: 0 -50%;
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1;
+  opacity: 0.75;
+}
+
+.site-name {
+  margin-bottom: 2rem;
+  font: 700 1.125rem/1.3 var(--din);
+}
+
+h1 {
+  max-width: 13ch;
+  margin-top: auto;
+  font: 700 clamp(2.5rem, 7vw, 4.75rem) / 1.02 var(--din);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  color: var(--on-blue-quiet);
+  font-size: 1.1875rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 1.5rem;
+  margin-top: 2.25rem;
+}
+
+.choice p {
+  margin-top: 0.5rem;
+  color: var(--on-blue-quiet);
+}
+
+.button {
+  min-height: 3.25rem;
+  padding: 0.5rem 1.75rem;
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  background: var(--brass);
+  color: var(--on-brass);
+  font: 700 1.25rem/1.2 var(--din);
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--on-blue);
+  background: var(--on-blue);
+}
+
+.button-unavailable,
+.button-unavailable:hover {
+  border: 2px dashed var(--on-blue-quiet);
+  background: none;
+  color: var(--on-blue-quiet);
+  cursor: not-allowed;
+}
+
+.status {
+  max-width: 34rem;
+  min-height: 1.55em;
+  margin-block: 1rem auto;
+}
+
+/* Results */
+
+.results {
+  padding-block: clamp(2rem, 5vw, 3.5rem) 5rem;
+}
+
+.results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.results-heading p,
+.meaning,
+caption,
+thead {
+  color: var(--ink-quiet);
+}
+
+h2 {
+  font: 700 clamp(1.625rem, 4vw, 2.25rem) / 1.15 var(--din);
+  overflow-wrap: anywhere;
+}
+
+/* The title only has focus so that reading continues from it. It isn't a control. */
+h2:focus-visible {
+  outline: none;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.figure {
+  padding-top: 0.875rem;
+  border-top: 2px solid var(--ink);
+}
+
+dt,
+h3 {
+  font: 700 1.1875rem/1.3 var(--din);
+}
+
+.value {
+  margin-block: 0.25rem 0.375rem;
+  font: 700 clamp(2.5rem, 5vw, 3.25rem) / 1.05 var(--din);
+}
+
+.value-large {
+  font-size: clamp(4rem, 9vw, 7rem);
+}
+
+.meaning {
+  max-width: 24rem;
+  font-size: 1rem;
+}
+
+.meaning + .meaning {
+  margin-top: 0.5rem;
+}
+
+.meaning strong {
+  color: var(--ink);
+}
+
+.production {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2rem 4rem;
+  margin-top: 3rem;
+  padding-top: 0.875rem;
+  border-top: 2px solid var(--ink);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  text-align: start;
+}
+
+th,
+td {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: middle;
+}
+
+thead th {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+tbody th {
+  width: 30%;
+  padding-inline-end: 1.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bar-and-count {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  width: calc(var(--length) * (100% - 5rem));
+  height: 1rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .bar {
+    animation: draw-bar 500ms ease-out;
+  }
+
+  @keyframes draw-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* High contrast modes remove background colors, so the bars need one that is kept. */
+@media (forced-colors: active) {
+  .bar {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* On smaller screens the drawing moves to the corner, and messages stay narrow, so that they never meet. */
+@media (max-width: 70rem) {
+  .scribed-part {
+    top: auto;
+    right: -9rem;
+    bottom: -5rem;
+    width: 17rem;
+    translate: none;
+  }
+}
+
+@media (max-width: 62rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48rem) {
+  .production {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .status {
+    max-width: 14rem;
+  }
+
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
