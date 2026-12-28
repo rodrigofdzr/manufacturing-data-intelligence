@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode
+from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, ProductOutput
 
 
@@ -41,6 +41,17 @@ def error_rate_percentage(snapshot: PlantSnapshot) -> float:
     if records == 0:
         return 0.0
     return invalid_records(snapshot) / records * 100
+
+
+def invalid_rows(
+    snapshot: PlantSnapshot, error_code: DataErrorCode | None = None
+) -> list[InvalidRow]:
+    """List every Invalid Row, or only those with at least one error of the given type."""
+    return [
+        row
+        for row in snapshot.invalid_rows
+        if error_code is None or any(error.code is error_code for error in row.errors)
+    ]
 
 
 def average_cycle_time(snapshot: PlantSnapshot, machine_id: str | None = None) -> float | None:

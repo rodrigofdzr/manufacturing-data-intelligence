@@ -1,4 +1,7 @@
-"""The Results Report: the figures of a Plant Snapshot, rounded for people to read."""
+"""The Results Report: the figures of a Plant Snapshot, rounded for people to read.
+
+The sections with their own function are also served separately by the API, so both always agree.
+"""
 
 from typing import Any
 
@@ -22,17 +25,21 @@ def build_results_report(snapshot: PlantSnapshot) -> dict[str, Any]:
             "good_parts": metrics.good_parts(snapshot),
             "defective_parts": metrics.defective_parts(snapshot),
         },
-        "data_quality": {
-            "valid_records": metrics.valid_records(snapshot),
-            "invalid_records": metrics.invalid_records(snapshot),
-            "errors_by_code": metrics.errors_by_code(snapshot),
-        },
-        "machines": _machines(snapshot),
-        "products": _products(snapshot),
+        "data_quality": data_quality_section(snapshot),
+        "machines": machines_section(snapshot),
+        "products": products_section(snapshot),
     }
 
 
-def _machines(snapshot: PlantSnapshot) -> dict[str, Any]:
+def data_quality_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    return {
+        "valid_records": metrics.valid_records(snapshot),
+        "invalid_records": metrics.invalid_records(snapshot),
+        "errors_by_code": metrics.errors_by_code(snapshot),
+    }
+
+
+def machines_section(snapshot: PlantSnapshot) -> dict[str, Any]:
     total_parts = metrics.total_parts_by_machine(snapshot)
     good_parts = metrics.production_count_by_machine(snapshot)
     defective_parts = metrics.defective_parts_by_machine(snapshot)
@@ -50,7 +57,7 @@ def _machines(snapshot: PlantSnapshot) -> dict[str, Any]:
     }
 
 
-def _products(snapshot: PlantSnapshot) -> dict[str, Any]:
+def products_section(snapshot: PlantSnapshot) -> dict[str, Any]:
     total_parts = metrics.total_parts_by_product(snapshot)
     good_parts = metrics.production_count_by_product(snapshot)
     defective_parts = metrics.defective_parts_by_product(snapshot)

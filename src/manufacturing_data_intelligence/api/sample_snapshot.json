@@ -1,0 +1,519 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-28T05:51:14+00:00",
+    "source_file": "sample_data.csv"
+  },
+  "ingestion_audit": {
+    "valid_records": 2482,
+    "invalid_records": 18,
+    "errors_by_code": {
+      "missing_value": 9,
+      "invalid_format": 2,
+      "out_of_range": 6,
+      "unknown_value": 0,
+      "duplicate_record": 1
+    }
+  },
+  "machines": {
+    "MC-001": {
+      "total_records": 309,
+      "cycle_time_sum": 14937.849999999999,
+      "cycle_time_count": 288,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 56,
+          "good_parts": 51,
+          "defective_parts": 5,
+          "total_defects": 7
+        },
+        "PRD-002": {
+          "total_parts": 59,
+          "good_parts": 52,
+          "defective_parts": 7,
+          "total_defects": 12
+        },
+        "PRD-003": {
+          "total_parts": 59,
+          "good_parts": 50,
+          "defective_parts": 9,
+          "total_defects": 15
+        },
+        "PRD-004": {
+          "total_parts": 59,
+          "good_parts": 54,
+          "defective_parts": 5,
+          "total_defects": 7
+        },
+        "PRD-005": {
+          "total_parts": 55,
+          "good_parts": 52,
+          "defective_parts": 3,
+          "total_defects": 4
+        }
+      }
+    },
+    "MC-002": {
+      "total_records": 312,
+      "cycle_time_sum": 16284.220000000003,
+      "cycle_time_count": 300,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 61,
+          "good_parts": 53,
+          "defective_parts": 8,
+          "total_defects": 14
+        },
+        "PRD-002": {
+          "total_parts": 60,
+          "good_parts": 59,
+          "defective_parts": 1,
+          "total_defects": 1
+        },
+        "PRD-003": {
+          "total_parts": 62,
+          "good_parts": 58,
+          "defective_parts": 4,
+          "total_defects": 10
+        },
+        "PRD-004": {
+          "total_parts": 58,
+          "good_parts": 52,
+          "defective_parts": 6,
+          "total_defects": 11
+        },
+        "PRD-005": {
+          "total_parts": 59,
+          "good_parts": 49,
+          "defective_parts": 10,
+          "total_defects": 20
+        }
+      }
+    },
+    "MC-003": {
+      "total_records": 310,
+      "cycle_time_sum": 16613.040000000008,
+      "cycle_time_count": 291,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 56,
+          "good_parts": 50,
+          "defective_parts": 6,
+          "total_defects": 11
+        },
+        "PRD-002": {
+          "total_parts": 59,
+          "good_parts": 54,
+          "defective_parts": 5,
+          "total_defects": 7
+        },
+        "PRD-003": {
+          "total_parts": 56,
+          "good_parts": 52,
+          "defective_parts": 4,
+          "total_defects": 7
+        },
+        "PRD-004": {
+          "total_parts": 60,
+          "good_parts": 52,
+          "defective_parts": 8,
+          "total_defects": 15
+        },
+        "PRD-005": {
+          "total_parts": 60,
+          "good_parts": 54,
+          "defective_parts": 6,
+          "total_defects": 10
+        }
+      }
+    },
+    "MC-004": {
+      "total_records": 312,
+      "cycle_time_sum": 17194.730000000003,
+      "cycle_time_count": 292,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 59,
+          "good_parts": 51,
+          "defective_parts": 8,
+          "total_defects": 13
+        },
+        "PRD-002": {
+          "total_parts": 60,
+          "good_parts": 54,
+          "defective_parts": 6,
+          "total_defects": 9
+        },
+        "PRD-003": {
+          "total_parts": 60,
+          "good_parts": 57,
+          "defective_parts": 3,
+          "total_defects": 5
+        },
+        "PRD-004": {
+          "total_parts": 57,
+          "good_parts": 52,
+          "defective_parts": 5,
+          "total_defects": 13
+        },
+        "PRD-005": {
+          "total_parts": 56,
+          "good_parts": 51,
+          "defective_parts": 5,
+          "total_defects": 7
+        }
+      }
+    },
+    "MC-005": {
+      "total_records": 307,
+      "cycle_time_sum": 18290.06,
+      "cycle_time_count": 297,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 59,
+          "good_parts": 53,
+          "defective_parts": 6,
+          "total_defects": 9
+        },
+        "PRD-002": {
+          "total_parts": 60,
+          "good_parts": 54,
+          "defective_parts": 6,
+          "total_defects": 8
+        },
+        "PRD-003": {
+          "total_parts": 58,
+          "good_parts": 49,
+          "defective_parts": 9,
+          "total_defects": 18
+        },
+        "PRD-004": {
+          "total_parts": 61,
+          "good_parts": 55,
+          "defective_parts": 6,
+          "total_defects": 8
+        },
+        "PRD-005": {
+          "total_parts": 59,
+          "good_parts": 55,
+          "defective_parts": 4,
+          "total_defects": 9
+        }
+      }
+    },
+    "MC-006": {
+      "total_records": 311,
+      "cycle_time_sum": 19195.97999999999,
+      "cycle_time_count": 297,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 59,
+          "good_parts": 54,
+          "defective_parts": 5,
+          "total_defects": 7
+        },
+        "PRD-002": {
+          "total_parts": 61,
+          "good_parts": 49,
+          "defective_parts": 12,
+          "total_defects": 18
+        },
+        "PRD-003": {
+          "total_parts": 58,
+          "good_parts": 50,
+          "defective_parts": 8,
+          "total_defects": 13
+        },
+        "PRD-004": {
+          "total_parts": 59,
+          "good_parts": 51,
+          "defective_parts": 8,
+          "total_defects": 10
+        },
+        "PRD-005": {
+          "total_parts": 60,
+          "good_parts": 53,
+          "defective_parts": 7,
+          "total_defects": 11
+        }
+      }
+    },
+    "MC-007": {
+      "total_records": 311,
+      "cycle_time_sum": 20405.58000000001,
+      "cycle_time_count": 304,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 60,
+          "good_parts": 56,
+          "defective_parts": 4,
+          "total_defects": 8
+        },
+        "PRD-002": {
+          "total_parts": 62,
+          "good_parts": 57,
+          "defective_parts": 5,
+          "total_defects": 10
+        },
+        "PRD-003": {
+          "total_parts": 61,
+          "good_parts": 57,
+          "defective_parts": 4,
+          "total_defects": 7
+        },
+        "PRD-004": {
+          "total_parts": 61,
+          "good_parts": 55,
+          "defective_parts": 6,
+          "total_defects": 9
+        },
+        "PRD-005": {
+          "total_parts": 60,
+          "good_parts": 54,
+          "defective_parts": 6,
+          "total_defects": 6
+        }
+      }
+    },
+    "MC-008": {
+      "total_records": 310,
+      "cycle_time_sum": 20796.32999999999,
+      "cycle_time_count": 300,
+      "outputs_by_product": {
+        "PRD-001": {
+          "total_parts": 62,
+          "good_parts": 61,
+          "defective_parts": 1,
+          "total_defects": 1
+        },
+        "PRD-002": {
+          "total_parts": 60,
+          "good_parts": 55,
+          "defective_parts": 5,
+          "total_defects": 6
+        },
+        "PRD-003": {
+          "total_parts": 59,
+          "good_parts": 55,
+          "defective_parts": 4,
+          "total_defects": 6
+        },
+        "PRD-004": {
+          "total_parts": 59,
+          "good_parts": 55,
+          "defective_parts": 4,
+          "total_defects": 5
+        },
+        "PRD-005": {
+          "total_parts": 60,
+          "good_parts": 51,
+          "defective_parts": 9,
+          "total_defects": 15
+        }
+      }
+    }
+  },
+  "invalid_rows": [
+    {
+      "row_number": 72,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 156,
+      "errors": [
+        {
+          "field": "Temperature",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 334,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "out_of_range",
+          "raw_value": "-5.0",
+          "message": "Must be >= 0"
+        }
+      ]
+    },
+    {
+      "row_number": 385,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 421,
+      "errors": [
+        {
+          "field": "Timestamp",
+          "code": "invalid_format",
+          "raw_value": "invalid_timestamp",
+          "message": "Must be an ISO 8601 date and time"
+        }
+      ]
+    },
+    {
+      "row_number": 667,
+      "errors": [
+        {
+          "field": "Temperature",
+          "code": "out_of_range",
+          "raw_value": "145.0",
+          "message": "Must be <= 100"
+        }
+      ]
+    },
+    {
+      "row_number": 906,
+      "errors": [
+        {
+          "field": "Temperature",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 981,
+      "errors": [
+        {
+          "field": "Machine ID",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 1128,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 1211,
+      "errors": [
+        {
+          "field": "Defect Count",
+          "code": "out_of_range",
+          "raw_value": "-1",
+          "message": "Must be >= 0"
+        }
+      ]
+    },
+    {
+      "row_number": 1445,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "out_of_range",
+          "raw_value": "-5.0",
+          "message": "Must be >= 0"
+        }
+      ]
+    },
+    {
+      "row_number": 1721,
+      "errors": [
+        {
+          "field": "Timestamp",
+          "code": "invalid_format",
+          "raw_value": "invalid_timestamp",
+          "message": "Must be an ISO 8601 date and time"
+        }
+      ]
+    },
+    {
+      "row_number": 1765,
+      "errors": [
+        {
+          "field": "Temperature",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 1889,
+      "errors": [
+        {
+          "field": "Temperature",
+          "code": "out_of_range",
+          "raw_value": "145.0",
+          "message": "Must be <= 100"
+        }
+      ]
+    },
+    {
+      "row_number": 1981,
+      "errors": [
+        {
+          "field": "Machine ID",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 2095,
+      "errors": [
+        {
+          "field": "Cycle Time",
+          "code": "missing_value",
+          "raw_value": "",
+          "message": "Must not be empty"
+        }
+      ]
+    },
+    {
+      "row_number": 2211,
+      "errors": [
+        {
+          "field": "Defect Count",
+          "code": "out_of_range",
+          "raw_value": "-1",
+          "message": "Must be >= 0"
+        }
+      ]
+    },
+    {
+      "row_number": 2401,
+      "errors": [
+        {
+          "field": null,
+          "code": "duplicate_record",
+          "raw_value": {
+            "Timestamp": "2026-11-07 05:57:00",
+            "Machine ID": "MC-008"
+          },
+          "message": "Duplicate of an earlier valid record"
+        }
+      ]
+    }
+  ]
+}
