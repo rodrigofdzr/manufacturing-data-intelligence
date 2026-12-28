@@ -164,7 +164,7 @@ Go to <http://127.0.0.1:8000/docs> for the interactive documentation, which desc
 Every figure belongs to an Analysis, which has its own ID. The built-in sample is always there, with the ID `sample`:
 
 ```sh
-curl http://127.0.0.1:8000/api/v1/analyses/sample/metrics/summary
+curl http://127.0.0.1:8000/api/v1/summary/sample
 ```
 
 To analyze your own file, upload it in a form field named `file`:
@@ -232,13 +232,13 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 332 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 360 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
 | Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 121 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, errors share one format, and the documented examples are real answers. |
+| API | 149 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
 | Page | 33 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
 
@@ -253,7 +253,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-Of the API tests, 27 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+Of the API tests, 32 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
 
 ```sh
 docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest

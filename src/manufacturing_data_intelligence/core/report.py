@@ -1,6 +1,6 @@
 """The Results Report: the figures of a Plant Snapshot, rounded for people to read.
 
-The sections with their own function are also served separately by the API, so both always agree.
+The API also serves its parts separately. They come from the same functions, so both always agree.
 """
 
 from typing import Any
