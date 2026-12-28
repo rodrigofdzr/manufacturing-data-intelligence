@@ -25,13 +25,17 @@ def build_results_report(snapshot: PlantSnapshot) -> dict[str, Any]:
             "good_parts": metrics.good_parts(snapshot),
             "defective_parts": metrics.defective_parts(snapshot),
         },
-        "data_quality": {
-            "valid_records": metrics.valid_records(snapshot),
-            "invalid_records": metrics.invalid_records(snapshot),
-            "errors_by_code": metrics.errors_by_code(snapshot),
-        },
+        "data_quality": data_quality_section(snapshot),
         "machines": machines_section(snapshot),
         "products": products_section(snapshot),
+    }
+
+
+def data_quality_section(snapshot: PlantSnapshot) -> dict[str, Any]:
+    return {
+        "valid_records": metrics.valid_records(snapshot),
+        "invalid_records": metrics.invalid_records(snapshot),
+        "errors_by_code": metrics.errors_by_code(snapshot),
     }
 
 

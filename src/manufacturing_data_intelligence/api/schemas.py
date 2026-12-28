@@ -1,6 +1,6 @@
 """The shape of every response, for checking and documenting them."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -87,3 +87,25 @@ class ResultsReport(CoreModel):
     data_quality: DataQuality
     machines: dict[str, MachineFigures]
     products: dict[str, ProductFigures]
+
+
+class FieldError(CoreModel):
+    # Empty when the problem is the whole row, as with a Duplicate Record.
+    field: str | None
+    code: DataErrorCode
+    raw_value: Any
+    message: str
+
+
+class InvalidRow(CoreModel):
+    row_number: int
+    errors: list[FieldError]
+
+
+class InvalidRowsPage(BaseModel):
+    """Some of the Invalid Rows. `total_rows` counts all that match the filter."""
+
+    total_rows: int
+    limit: int
+    offset: int
+    rows: list[InvalidRow]

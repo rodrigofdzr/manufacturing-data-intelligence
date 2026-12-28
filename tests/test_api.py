@@ -227,3 +227,110 @@ def test_id_with_a_slash_can_also_be_written_as_it_is() -> None:
 
     assert response.status_code == 200
     assert list(response.json()["products"]) == ["PRD-001"]
+
+
+def test_audit_counts_the_records_and_errors(client: TestClient) -> None:
+    response = client.get("/api/v1/analyses/sample/audit")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "valid_records": 2482,
+        "invalid_records": 18,
+        "errors_by_code": {
+            "missing_value": 9,
+            "invalid_format": 2,
+            "out_of_range": 6,
+            "unknown_value": 0,
+            "duplicate_record": 1,
+        },
+    }
+
+
+INVALID_ROWS = "/api/v1/analyses/sample/audit/invalid-rows"
+
+
+def test_invalid_rows_are_listed_with_their_errors(client: TestClient) -> None:
+    page = client.get(INVALID_ROWS).json()
+
+    assert page["total_rows"] == 18
+    assert len(page["rows"]) == 18
+    assert page["rows"][2] == {
+        "row_number": 334,
+        "errors": [
+            {
+                "field": "Cycle Time",
+                "code": "out_of_range",
+                "raw_value": "-5.0",
+                "message": "Must be >= 0",
+            }
+        ],
+    }
+    assert page["rows"][-1]["errors"][0]["raw_value"].keys() == {"Timestamp", "Machine ID"}
+
+
+def test_invalid_rows_can_be_paged(client: TestClient) -> None:
+    pages = [
+        client.get(INVALID_ROWS, params={"limit": 8, "offset": offset}).json()
+        for offset in (0, 8, 16, 24)
+    ]
+
+    # The total counts every matching row, so a reader knows how many pages there are.
+    assert [(page["total_rows"], page["limit"], page["offset"]) for page in pages] == [
+        (18, 8, 0),
+        (18, 8, 8),
+        (18, 8, 16),
+        (18, 8, 24),
+    ]
+    assert [[row["row_number"] for row in page["rows"]] for page in pages] == [
+        [72, 156, 334, 385, 421, 667, 906, 981],
+        [1128, 1211, 1445, 1721, 1765, 1889, 1981, 2095],
+        [2211, 2401],
+        [],
+    ]
+
+
+def test_invalid_rows_can_be_filtered_and_paged_together(client: TestClient) -> None:
+    page = client.get(f"{INVALID_ROWS}?error_code=out_of_range&limit=2&offset=2").json()
+
+    assert page["total_rows"] == 6
+    assert [row["row_number"] for row in page["rows"]] == [1211, 1445]
+
+
+@pytest.mark.parametrize(
+    ("parameters", "wrong_parameter"),
+    [
+        ({"error_code": "typo"}, "error_code"),
+        ({"limit": 0}, "limit"),
+        ({"limit": 501}, "limit"),
+        ({"limit": "many"}, "limit"),
+        ({"offset": -1}, "offset"),
+    ],
+)
+def test_invalid_request_uses_the_shared_error_format(
+    client: TestClient, parameters: dict[str, str | int], wrong_parameter: str
+) -> None:
+    response = client.get(INVALID_ROWS, params=parameters)
+
+    assert response.status_code == 422
+    error = response.json()
+    assert error.keys() == {"code", "message"}
+    assert error["code"] == "invalid_request"
+    assert error["message"].startswith(f"{wrong_parameter}: ")
+
+
+def test_unexpected_error_hides_its_details() -> None:
+    def fail() -> PlantSnapshot:
+        raise RuntimeError("secret detail")
+
+    app = create_app(Settings(allowed_origins=[]))
+    app.dependency_overrides[find_snapshot] = fail
+    # Otherwise the test client raises the error instead of showing the response.
+    client = TestClient(app, raise_server_exceptions=False)
+
+    response = client.get("/api/v1/analyses/sample/audit")
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "code": "internal_server_error",
+        "message": "Something went wrong. Try again later.",
+    }
