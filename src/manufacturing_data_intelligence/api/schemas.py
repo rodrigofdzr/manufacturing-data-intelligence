@@ -9,6 +9,7 @@ from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 
 class Health(BaseModel):
     status: str
+    commit: str
 
 
 class ErrorResponse(BaseModel):

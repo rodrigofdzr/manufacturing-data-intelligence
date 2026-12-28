@@ -13,7 +13,8 @@ from manufacturing_data_intelligence.api.storage import SnapshotStore
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 
-def get_settings(request: Request) -> Settings:
+# `async`, so that `/health` doesn't need a worker thread.
+async def get_settings(request: Request) -> Settings:
     settings: Settings = request.app.state.settings
     return settings
 

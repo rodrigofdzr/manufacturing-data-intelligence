@@ -40,11 +40,13 @@ def snapshot_with(machine_id: str, product_id: str) -> PlantSnapshot:
     return snapshot
 
 
-def test_health_reports_that_the_api_is_running(client: TestClient) -> None:
+def test_health_reports_that_the_api_is_running_and_its_version() -> None:
+    client = TestClient(create_app(Settings(commit="abc123")))
+
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "commit": "abc123"}
 
 
 def test_unknown_address_uses_the_shared_error_format(client: TestClient) -> None:
