@@ -4,6 +4,7 @@ import tracemalloc
 from datetime import UTC, datetime
 from pathlib import Path
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.readers import read_csv
@@ -13,7 +14,6 @@ from manufacturing_data_intelligence.core.snapshot import (
     PlantSnapshot,
 )
 
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
 

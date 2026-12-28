@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import pytest
 
 from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
-from temporary_database import Door, TemporaryDatabase
+from temporary_database import DatabaseProxy, TemporaryDatabase
 
 TEST_SERVER = "TEST_SQL_SERVER"
 
@@ -41,9 +41,11 @@ def sql_store(database: TemporaryDatabase) -> SqlSnapshotStore:
 
 
 @pytest.fixture
-def door(database: TemporaryDatabase, sql_store: SqlSnapshotStore) -> Iterator[Door]:
-    """Return a closed door to a database that is otherwise ready to use."""
-    door = Door(database.server)
-    yield door
-    door.shutdown()
-    door.server_close()
+def database_proxy(
+    database: TemporaryDatabase, sql_store: SqlSnapshotStore
+) -> Iterator[DatabaseProxy]:
+    """Return a proxy that lets nobody through yet to a database that is ready to use."""
+    database_proxy = DatabaseProxy(database.server)
+    yield database_proxy
+    database_proxy.shutdown()
+    database_proxy.server_close()

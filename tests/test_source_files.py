@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.file_errors import (
     TooManyErrorsError,
@@ -33,7 +34,6 @@ VALID_RECORD = {
     "Temperature": 40,
 }
 
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 ROW = "2026-01-01 08:00:00,MC-001,PRD-001,10.5,Completed,0,40"
 
 

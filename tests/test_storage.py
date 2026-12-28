@@ -10,6 +10,7 @@ from io import BytesIO
 
 import pytest
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.api.storage import (
     InMemorySnapshotStore,
     SnapshotStore,
@@ -19,7 +20,6 @@ from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 
 
 @pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.sql)])

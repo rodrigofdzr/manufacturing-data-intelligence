@@ -15,7 +15,7 @@ from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
 from manufacturing_data_intelligence.api.storage import StorageUnavailableError, keep_analysis
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
-from temporary_database import Door, TemporaryDatabase
+from temporary_database import DatabaseProxy, TemporaryDatabase
 
 pytestmark = pytest.mark.sql
 
@@ -105,13 +105,17 @@ def test_failed_save_gives_no_id_and_leaves_nothing_behind(
     assert database.run("SELECT COUNT(*) FROM dbo.analysis_snapshots") == [(0,)]
 
 
-def test_upload_waits_until_the_database_is_awake(database: TemporaryDatabase, door: Door) -> None:
-    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(20, wait=0.5))
+def test_upload_waits_until_the_database_is_awake(
+    database: TemporaryDatabase, database_proxy: DatabaseProxy
+) -> None:
+    store = SqlSnapshotStore(
+        database_proxy.connection_string(database), wake_up=retry(20, wait=0.5)
+    )
     client = TestClient(create_app(Settings(allowed_origins=[]), store))
     # `with` makes all requests share one event loop, as they do on a real server.
     with client, ThreadPoolExecutor() as threads:
         upload = threads.submit(client.post, ANALYSES, files=UPLOAD)
-        while door.visits < 2:
+        while database_proxy.attempts < 2:
             sleep(0.05)
 
         # The driver is not written in Python. If it held on to Python's lock, these would stop.
@@ -121,36 +125,38 @@ def test_upload_waits_until_the_database_is_awake(database: TemporaryDatabase, d
         assert monotonic() - started < 2
         assert not upload.done()
 
-        door.is_open = True
+        database_proxy.lets_through = True
         created = upload.result(timeout=30)
         assert created.status_code == 201
         assert client.get(created.headers["location"]).status_code == 200
 
 
-def test_database_that_stays_away_gives_503(database: TemporaryDatabase, door: Door) -> None:
-    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(3, wait=0))
+def test_database_that_stays_away_gives_503(
+    database: TemporaryDatabase, database_proxy: DatabaseProxy
+) -> None:
+    store = SqlSnapshotStore(database_proxy.connection_string(database), wake_up=retry(3, wait=0))
     client = TestClient(create_app(Settings(allowed_origins=[]), store))
 
     response = client.post(ANALYSES, files=UPLOAD)
 
     assert response.status_code == 503
     assert response.json()["code"] == "storage_unavailable"
-    assert door.visits == 3
+    assert database_proxy.attempts == 3
 
 
 def test_others_do_not_wait_again_right_after_a_long_wait(
-    database: TemporaryDatabase, door: Door
+    database: TemporaryDatabase, database_proxy: DatabaseProxy
 ) -> None:
-    store = SqlSnapshotStore(door.connection_string(database), wake_up=retry(3, wait=0))
+    store = SqlSnapshotStore(database_proxy.connection_string(database), wake_up=retry(3, wait=0))
     with pytest.raises(StorageUnavailableError):
         store.find("first")
 
     with pytest.raises(StorageUnavailableError):
         store.find("first")
-    visits_when_away = door.visits
-    door.is_open = True
+    attempts_when_away = database_proxy.attempts
+    database_proxy.lets_through = True
 
-    assert visits_when_away == 3 + 1
+    assert attempts_when_away == 3 + 1
     assert store.find("first") is None
 
 

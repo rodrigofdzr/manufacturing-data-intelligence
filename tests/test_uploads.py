@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx2 import ASGITransport, AsyncClient, Response
 
+from csv_header import HEADER
 from manufacturing_data_intelligence.api.app import create_app
 from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
 from manufacturing_data_intelligence.api.settings import Settings
@@ -24,7 +25,6 @@ from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
 ANALYSES = "/api/v1/analyses"
 
-HEADER = "Timestamp,Machine ID,Product ID,Cycle Time,Production Status,Defect Count,Temperature"
 SMALL_FILE = f"""{HEADER}
 2026-01-01 08:00:00,Press 1,PRD-001,10.0,Completed,0,40
 2026-01-01 08:01:00,Press 1,PRD-001,20.5,Rejected,2,40
