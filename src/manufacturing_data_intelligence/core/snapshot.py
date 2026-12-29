@@ -8,8 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Self
 
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
-from manufacturing_data_intelligence.core.events import CycleEvent
+from manufacturing_data_intelligence.core.validation import CycleEvent, DataErrorCode, InvalidRow
 
 
 @dataclass(frozen=True)
@@ -31,39 +30,6 @@ class BatchMetadata:
             source_file=data["source_file"],
             generated_at=datetime.fromisoformat(data["generated_at"]),
             schema_version=data["schema_version"],
-        )
-
-
-@dataclass
-class IngestionAudit:
-    valid_records: int = 0
-    invalid_records: int = 0
-    # Every code starts at 0, so that a code without errors is still listed.
-    errors_by_code: dict[DataErrorCode, int] = field(
-        default_factory=lambda: dict.fromkeys(DataErrorCode, 0)
-    )
-
-    def record_invalid_row(self, row: InvalidRow) -> None:
-        """Count the row once, but each of its errors separately."""
-        self.invalid_records += 1
-        for error in row.errors:
-            self.errors_by_code[error.code] += 1
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "valid_records": self.valid_records,
-            "invalid_records": self.invalid_records,
-            "errors_by_code": {code.value: self.errors_by_code[code] for code in DataErrorCode},
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Self:
-        return cls(
-            valid_records=data["valid_records"],
-            invalid_records=data["invalid_records"],
-            errors_by_code={
-                DataErrorCode(code): count for code, count in data["errors_by_code"].items()
-            },
         )
 
 
@@ -165,23 +131,52 @@ class Machine:
 @dataclass
 class PlantSnapshot:
     metadata: BatchMetadata
-    ingestion_audit: IngestionAudit = field(default_factory=IngestionAudit)
     machines: dict[str, Machine] = field(default_factory=dict)
     invalid_rows: list[InvalidRow] = field(default_factory=list)
 
+    @property
+    def total_records(self) -> int:
+        return self.valid_records + self.invalid_records
+
+    @property
+    def valid_records(self) -> int:
+        return sum([machine.total_records for machine in self.machines.values()])
+
+    @property
+    def invalid_records(self) -> int:
+        return len(self.invalid_rows)
+
+    @property
+    def errors_by_code(self) -> dict[DataErrorCode, int]:
+        """Count errors, not rows: one Invalid Row can add several."""
+        # Every code starts at 0, so that a code without errors is still listed.
+        counts = dict.fromkeys(DataErrorCode, 0)
+        for row in self.invalid_rows:
+            for error in row.errors:
+                counts[error.code] += 1
+        return counts
+
+    @property
+    def total_defects(self) -> int:
+        return sum([machine.total_defects for machine in self.machines.values()])
+
     def record_cycle(self, event: CycleEvent) -> None:
-        self.ingestion_audit.valid_records += 1
         machine = self.machines.setdefault(event.machine_id, Machine(event.machine_id))
         machine.record_cycle(event)
 
     def record_invalid_row(self, row: InvalidRow) -> None:
-        self.ingestion_audit.record_invalid_row(row)
         self.invalid_rows.append(row)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "metadata": self.metadata.to_dict(),
-            "ingestion_audit": self.ingestion_audit.to_dict(),
+            "ingestion_audit": {
+                "valid_records": self.valid_records,
+                "invalid_records": self.invalid_records,
+                "errors_by_code": {
+                    code.value: count for code, count in self.errors_by_code.items()
+                },
+            },
             "machines": {
                 machine_id: machine.to_dict()
                 for machine_id, machine in sorted(self.machines.items())
@@ -191,9 +186,9 @@ class PlantSnapshot:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Skip the saved `ingestion_audit`: the Machines and Invalid Rows give the same counts."""
         return cls(
             metadata=BatchMetadata.from_dict(data["metadata"]),
-            ingestion_audit=IngestionAudit.from_dict(data["ingestion_audit"]),
             machines={
                 machine_id: Machine.from_dict(machine_id, machine)
                 for machine_id, machine in data["machines"].items()

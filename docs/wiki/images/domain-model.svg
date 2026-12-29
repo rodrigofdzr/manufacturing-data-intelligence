@@ -1,18 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Domain model: class diagram (UML)</title>
-<desc id="d">Plant Snapshot owns one Batch Metadata, one Ingestion Audit, many Machines and many Invalid Rows. A Machine owns many Product Outputs. An Invalid Row owns one or more Field Errors. The Plant Snapshot counts each valid Cycle Event but does not keep it.</desc>
+<desc id="d">Plant Snapshot owns one Batch Metadata, many Machines and many Invalid Rows. A Machine owns many Product Outputs. An Invalid Row owns one or more Field Errors. The Plant Snapshot counts each valid Cycle Event but does not keep it.</desc>
 <defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#5b6778" stroke-width="1.8"/></marker><marker id="own" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#1b2433"/></marker></defs>
 <rect width="1200" height="880" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
-<rect x="450" y="40" width="300" height="204" fill="#ffffff" stroke="#08427b" stroke-width="1.6"/><rect x="450" y="40" width="300" height="50" fill="#08427b"/>
+<rect x="450" y="40" width="300" height="246" fill="#ffffff" stroke="#08427b" stroke-width="1.6"/><rect x="450" y="40" width="300" height="50" fill="#08427b"/>
 <text x="600" y="58" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«saved snapshot»</text>
 <text x="600" y="79" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">PlantSnapshot</text>
 <text x="462" y="112" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">metadata</text>
-<text x="462" y="133" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">ingestion_audit</text>
-<text x="462" y="154" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">machines</text>
-<text x="462" y="175" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">invalid_rows</text>
-<path d="M450 188H750" stroke="#08427b"/>
-<text x="462" y="210" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_cycle(event)</text>
-<text x="462" y="231" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_invalid_row(row)</text>
+<text x="462" y="133" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">machines</text>
+<text x="462" y="154" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">invalid_rows</text>
+<path d="M450 167H750" stroke="#08427b"/>
+<text x="462" y="189" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">total_records, valid_records</text>
+<text x="462" y="210" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">invalid_records, total_defects</text>
+<text x="462" y="231" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">errors_by_code</text>
+<text x="462" y="252" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_cycle(event)</text>
+<text x="462" y="273" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_invalid_row(row)</text>
 <rect x="40" y="40" width="270" height="225" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="40" width="270" height="50" fill="#2a6fb8"/>
 <text x="175" y="58" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«value object»</text>
 <text x="175" y="79" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">CycleEvent</text>
@@ -50,13 +52,6 @@
 <path d="M40 778H310" stroke="#2a6fb8"/>
 <text x="52" y="800" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">total_parts</text>
 <text x="52" y="821" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_cycle(event)</text>
-<rect x="465" y="350" width="270" height="148" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="465" y="350" width="270" height="36" fill="#2a6fb8"/>
-<text x="600" y="374" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">IngestionAudit</text>
-<text x="477" y="408" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">valid_records</text>
-<text x="477" y="429" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">invalid_records</text>
-<text x="477" y="450" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">errors_by_code</text>
-<path d="M465 463H735" stroke="#2a6fb8"/>
-<text x="477" y="485" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">record_invalid_row(row)</text>
 <rect x="890" y="350" width="270" height="106" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="890" y="350" width="270" height="50" fill="#2a6fb8"/>
 <text x="1025" y="368" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«value object»</text>
 <text x="1025" y="389" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">InvalidRow</text>
@@ -72,11 +67,9 @@
 <path d="M450 130H312" fill="none" stroke="#5b6778" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <path d="M750 95H890" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="876" y="86" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle">1</text>
-<path d="M600 244V350" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
-<text x="614" y="339" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle">1</text>
-<path d="M500 244V300H175V350" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
+<path d="M500 286V318H175V350" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="190" y="341" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle">*</text>
-<path d="M700 244V300H1025V350" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
+<path d="M700 286V318H1025V350" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="1040" y="341" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle">*</text>
 <path d="M175 596V665" fill="none" stroke="#1b2433" stroke-width="1.6" marker-start="url(#own)"/>
 <text x="190" y="656" font-size="15" fill="#1b2433" font-weight="700" text-anchor="middle">*</text>

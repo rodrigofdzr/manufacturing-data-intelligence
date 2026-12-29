@@ -8,11 +8,7 @@ from csv_header import HEADER
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.readers import read_csv
-from manufacturing_data_intelligence.core.snapshot import (
-    BatchMetadata,
-    IngestionAudit,
-    PlantSnapshot,
-)
+from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
@@ -32,7 +28,7 @@ def test_every_source_record_is_counted(tmp_path: Path) -> None:
         "2026-01-01 08:02:00,MC-001,PRD-002,30.0,Downtime,0,40.0",
     )
 
-    assert metrics.total_records(snapshot) == 3
+    assert snapshot.total_records == 3
 
 
 def test_each_machine_knows_its_own_id(tmp_path: Path) -> None:
@@ -86,7 +82,7 @@ def test_total_defects_adds_every_defect_count_even_from_downtime(tmp_path: Path
         "2026-01-01 08:02:00,MC-002,PRD-002,10.0,Downtime,1,40.0",
     )
 
-    assert metrics.total_defects(snapshot) == 6
+    assert snapshot.total_defects == 6
 
 
 def test_average_cycle_time_leaves_out_downtime(tmp_path: Path) -> None:
@@ -108,11 +104,11 @@ def test_average_cycle_time_is_empty_when_every_cycle_is_downtime(tmp_path: Path
     assert metrics.average_cycle_time(snapshot) is None
 
 
-def test_error_rate_is_the_share_of_invalid_records() -> None:
-    snapshot = PlantSnapshot(
-        BatchMetadata("production.csv", GENERATED_AT),
-        ingestion_audit=IngestionAudit(valid_records=7, invalid_records=1),
-    )
+def test_error_rate_is_the_share_of_invalid_records(tmp_path: Path) -> None:
+    valid_rows = [
+        f"2026-01-01 08:0{minute}:00,MC-001,PRD-001,10.0,Completed,0,40.0" for minute in range(7)
+    ]
+    snapshot = analyze(tmp_path, *valid_rows, "2026-01-01 08:07:00,MC-001,,-5,Completed,0,40.0")
 
     assert metrics.error_rate_percentage(snapshot) == 12.5
 

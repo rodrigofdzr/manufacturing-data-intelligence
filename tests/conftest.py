@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from manufacturing_data_intelligence.api.sql_storage import SqlSnapshotStore
+from manufacturing_data_intelligence.api.storage import SqlSnapshotStore
 from temporary_database import DatabaseProxy, TemporaryDatabase
 
 TEST_SERVER = "TEST_SQL_SERVER"

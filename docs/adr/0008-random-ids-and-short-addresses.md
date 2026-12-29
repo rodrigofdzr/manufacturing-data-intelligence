@@ -12,5 +12,5 @@ Every section has a short address, `/api/v1/<section>/{analysis_id}`, such as `/
 
 - There are no accounts, so anyone can list all Analyses and read their results. An ID protects nothing, and confidential files must not be uploaded.
 - The old addresses stopped working, so programs that used them had to change.
-- An existing database needs a migration by hand, with `infra/sql/change_analysis_ids_to_uuid.sql`.
+- A database from before this decision needed a migration by hand.
 - Machine and Product IDs may contain slashes, so a few are ambiguous. Machine `A/products/B` is read as Product `B` on Machine `A`. Such records still count in the lists and in the whole Results Report.

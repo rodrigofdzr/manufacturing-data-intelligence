@@ -2,6 +2,7 @@
 
 from typing import Annotated
 
+from fastapi import Depends, Request
 from pydantic import PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -33,3 +34,13 @@ class Settings(BaseSettings):
         if not isinstance(value, str):
             return value
         return [origin.strip() for origin in value.split(",") if origin.strip()]
+
+
+# `async`, so that `/health` doesn't need a worker thread.
+async def get_settings(request: Request) -> Settings:
+    """Return the settings that `create_app` was given."""
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+CurrentSettings = Annotated[Settings, Depends(get_settings)]

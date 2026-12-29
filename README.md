@@ -255,7 +255,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-Of the API tests, 31 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+Of the API tests, 27 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
 
 ```sh
 docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest

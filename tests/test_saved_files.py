@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from csv_header import HEADER
+from manufacturing_data_intelligence.cli import write_json
 from manufacturing_data_intelligence.core.ingestion import analyze_file
-from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 

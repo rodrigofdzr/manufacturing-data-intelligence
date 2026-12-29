@@ -1,4 +1,4 @@
-"""A real database for the tests, set up with the same scripts as the one in Azure."""
+"""A real database for the tests, with the same table and permissions as the one in Azure."""
 
 import socket
 from contextlib import suppress
@@ -11,10 +11,8 @@ from uuid import uuid4
 import mssql_python
 from pydantic import SecretStr
 
-SCRIPTS = Path(__file__).parent.parent / "infra" / "sql"
-CREATE_TABLE = (SCRIPTS / "create_analysis_snapshots.sql").read_text(encoding="utf-8")
-CHANGE_IDS = (SCRIPTS / "change_analysis_ids_to_uuid.sql").read_text(encoding="utf-8")
-GRANT_ACCESS = (SCRIPTS / "grant_api_access.sql").read_text(encoding="utf-8")
+SCRIPT = Path(__file__).parent.parent / "infra" / "sql" / "create_analysis_snapshots.sql"
+CREATE_TABLE = SCRIPT.read_text(encoding="utf-8")
 
 
 class TemporaryDatabase:
@@ -41,11 +39,9 @@ class TemporaryDatabase:
     def create_table(self) -> None:
         self.run(CREATE_TABLE)
 
-    def change_ids(self) -> None:
-        self.run(CHANGE_IDS)
-
     def grant_access(self) -> None:
-        self.run(GRANT_ACCESS.replace("API_IDENTITY_NAME", self.api_user))
+        # The same permissions as in docs/wiki/Deployment-Guide.md.
+        self.run(f"GRANT SELECT, INSERT, DELETE ON dbo.analysis_snapshots TO {self.api_user}")
 
     def run(self, sql: str) -> list[tuple[Any, ...]]:
         """Run a statement as an administrator, and return its rows if it has any."""

@@ -12,13 +12,12 @@ import pytest
 
 from csv_header import HEADER
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.file_errors import (
+from manufacturing_data_intelligence.core.ingestion import (
     TooManyErrorsError,
     TooManyPairsError,
-    UnsupportedFileTypeError,
-    UnusableFileError,
+    analyze_file,
 )
-from manufacturing_data_intelligence.core.ingestion import analyze_file
+from manufacturing_data_intelligence.core.readers import UnsupportedFileTypeError, UnusableFileError
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample_data.csv"
@@ -69,8 +68,8 @@ def test_same_records_in_csv_and_json_give_the_same_figures_and_row_numbers() ->
     from_csv = analyze(text, "sample.csv")
     from_json = analyze(json.dumps(records), "sample.json")
 
-    assert from_json.ingestion_audit.valid_records == 2482
-    assert from_json.ingestion_audit == from_csv.ingestion_audit
+    assert from_json.valid_records == 2482
+    assert from_json.errors_by_code == from_csv.errors_by_code
     assert from_json.machines == from_csv.machines
     assert [
         (row.row_number, [(error.field, error.code) for error in row.errors])
@@ -238,7 +237,7 @@ def test_file_ending_can_be_in_capitals() -> None:
 
 @pytest.mark.parametrize(("content", "file_name"), [(f"{HEADER}\n", "a.csv"), ("[]", "a.json")])
 def test_file_without_records_still_gives_a_report(content: str, file_name: str) -> None:
-    assert metrics.total_records(analyze(content, file_name)) == 0
+    assert analyze(content, file_name).total_records == 0
 
 
 @pytest.mark.parametrize(
@@ -274,7 +273,7 @@ def test_extra_columns_are_ignored() -> None:
 def test_blank_lines_are_not_records() -> None:
     snapshot = analyze(f"\n{HEADER}\n\n{ROW}\n\n{ROW}\n", "a.csv")
 
-    assert metrics.total_records(snapshot) == 2
+    assert snapshot.total_records == 2
     assert [row.row_number for row in snapshot.invalid_rows] == [2]
 
 

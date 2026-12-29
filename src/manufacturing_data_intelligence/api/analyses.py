@@ -1,22 +1,28 @@
-"""Read the figures of one Analysis. The core calculates them; nothing is worked out here.
+"""Find an Analysis and read its figures. The core calculates them; nothing is worked out here.
 
 The documented examples are taken from the built-in sample, so they are always real answers.
 """
 
-from typing import Annotated, Any
+import json
+import pathlib
+from typing import Annotated, Any, Final, Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Path, Query
+from anyio import CapacityLimiter, to_thread
+from fastapi import APIRouter, Depends, Path, Query, Request
+from pydantic import ValidationError, ValidatorFunctionWrapHandler, WrapValidator
+from pydantic_core import PydanticCustomError
 from starlette.convertors import PathConvertor, register_url_convertor
 
-from manufacturing_data_intelligence.api.dependencies import RequestedSnapshot
-from manufacturing_data_intelligence.api.documentation import (
-    Section,
-    example_answer,
+from manufacturing_data_intelligence.api.errors import (
+    analysis_not_found,
     example_error,
-    example_value,
+    invalid_request,
+    machine_not_found,
+    product_not_found,
+    product_not_on_machine,
+    storage_unavailable,
 )
-from manufacturing_data_intelligence.api.errors import STORAGE_UNAVAILABLE, ApiError
-from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.schemas import (
     AuditSummary,
     InvalidRowsPage,
@@ -29,10 +35,13 @@ from manufacturing_data_intelligence.api.schemas import (
     ProductionShare,
     ProductOnMachine,
     ResultsReport,
+    Section,
     Summary,
+    example_answer,
+    example_value,
 )
+from manufacturing_data_intelligence.api.storage import SnapshotStore
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
 from manufacturing_data_intelligence.core.report import (
     audit_section,
     build_results_report,
@@ -44,24 +53,94 @@ from manufacturing_data_intelligence.core.report import (
     products_section,
     summary_section,
 )
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
+from manufacturing_data_intelligence.core.validation import DataErrorCode, InvalidRow
+
+# The built-in sample Analysis works without a file or a database.
+SAMPLE_ID: Final = "sample"
+# The project's own saved results, so that the API and the web page show the same sample.
+SAMPLE_FILE = pathlib.Path(__file__).parents[3] / "output" / "snapshot.json"
+
+# Loaded once at startup, so a missing file is noticed there and not on a request.
+SAMPLE_SNAPSHOT = PlantSnapshot.from_dict(json.loads(SAMPLE_FILE.read_text(encoding="utf-8")))
+
+
+def get_store(request: Request) -> SnapshotStore:
+    """Return the one store that `create_app` was given. All requests share it."""
+    store: SnapshotStore = request.app.state.store
+    return store
+
+
+Store = Annotated[SnapshotStore, Depends(get_store)]
+
+
+def get_lookup_threads(request: Request) -> CapacityLimiter:
+    threads: CapacityLimiter = request.app.state.lookup_threads
+    return threads
+
+
+def _explain_malformed_id(value: Any, validate: ValidatorFunctionWrapHandler) -> Any:
+    """Give one reason. Pydantic would give one for not being `sample` and one for not a UUID."""
+    try:
+        return validate(value)
+    except ValidationError:
+        raise PydanticCustomError("analysis_id", "Must be a UUID or 'sample'") from None
+
+
+# Any version of UUID, because IDs were not always made as version 4.
+AnalysisId = Annotated[Literal["sample"] | UUID, WrapValidator(_explain_malformed_id)]
+
+
+LookupThreads = Annotated[CapacityLimiter, Depends(get_lookup_threads)]
+
+
+async def find_snapshot(
+    store: Store,
+    lookup_threads: LookupThreads,
+    analysis_id: Annotated[
+        AnalysisId,
+        Path(
+            description="The UUID of an Analysis. `sample` is always available.",
+            openapi_examples=example_value(SAMPLE_ID),
+        ),
+    ],
+) -> PlantSnapshot:
+    """Look up an Analysis. The sample comes first, so it works even when storage doesn't.
+
+    A lookup can take a minute while the database wakes up. Lookups therefore have a few threads of
+    their own. Otherwise they could use all the threads that the sample and `/docs` need as well.
+    """
+    if analysis_id == SAMPLE_ID:
+        return SAMPLE_SNAPSHOT
+    snapshot = await to_thread.run_sync(store.find, analysis_id, limiter=lookup_threads)
+    if snapshot is None:
+        raise analysis_not_found(analysis_id)
+    return snapshot
+
+
+RequestedSnapshot = Annotated[PlantSnapshot, Depends(find_snapshot)]
+
+
+async def list_analyses(store: Store, lookup_threads: LookupThreads) -> dict[UUID, BatchMetadata]:
+    """List the saved Analyses. This can take as long as a lookup, so it uses the same threads."""
+    return await to_thread.run_sync(store.list_all, limiter=lookup_threads)
+
+
+SavedAnalyses = Annotated[dict[UUID, BatchMetadata], Depends(list_analyses)]
+
 
 router = APIRouter(
     prefix="/api/v1",
     responses={
         **example_error(
-            404,
             "Unknown Analysis, Machine or Product",
-            "analysis_not_found",
-            "There is no Analysis with the ID '3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63'",
+            analysis_not_found("3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63"),
         ),
         **example_error(
-            422,
             "Invalid request",
-            "invalid_request",
-            "limit: Input should be greater than or equal to 1",
+            invalid_request("limit: Input should be greater than or equal to 1"),
         ),
-        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
+        **example_error("Storage is unavailable", storage_unavailable()),
     },
 )
 
@@ -174,7 +253,7 @@ register_url_convertor("shortest_path", _ShortestPath())
 
 def _check_machine(snapshot: PlantSnapshot, machine_id: str) -> None:
     if machine_id not in snapshot.machines:
-        raise ApiError(404, "machine_not_found", f"This Analysis has no Machine '{machine_id}'")
+        raise machine_not_found(machine_id)
 
 
 def _machine_figures(snapshot: PlantSnapshot, machine_id: str) -> dict[str, Any]:
@@ -186,7 +265,7 @@ def _machine_figures(snapshot: PlantSnapshot, machine_id: str) -> dict[str, Any]
 def _product_figures(snapshot: PlantSnapshot, product_id: str) -> dict[str, Any]:
     products = products_section(snapshot)
     if product_id not in products:
-        raise ApiError(404, "product_not_found", f"This Analysis has no Product '{product_id}'")
+        raise product_not_found(product_id)
     figures: dict[str, Any] = products[product_id]
     return figures
 
@@ -220,8 +299,7 @@ def read_product_on_machine(
 ) -> dict[str, Any]:
     _check_machine(snapshot, machine_id)
     if product_id not in snapshot.machines[machine_id].outputs_by_product:
-        message = f"Machine '{machine_id}' made no Product '{product_id}'"
-        raise ApiError(404, "product_not_found", message)
+        raise product_not_on_machine(machine_id, product_id)
     return product_on_machine_section(snapshot, machine_id, product_id)
 
 

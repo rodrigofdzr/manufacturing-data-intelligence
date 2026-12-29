@@ -13,14 +13,16 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from manufacturing_data_intelligence.core.events import EVENT_FIELD_BY_COLUMN
-from manufacturing_data_intelligence.core.file_errors import (
-    UnsupportedFileTypeError,
-    UnusableFileError,
-)
+from manufacturing_data_intelligence.core.validation import EVENT_FIELD_BY_COLUMN, SURPLUS_VALUES
 
-# The key for values that come after the last column of a CSV header.
-SURPLUS_VALUES = "(surplus values)"
+
+class UnusableFileError(Exception):
+    """The file can't be analyzed at all, so there are no rows to report on."""
+
+
+class UnsupportedFileTypeError(Exception):
+    """The file is of a type we don't read. Separate, because nothing is wrong with the file."""
+
 
 # Far more than a record needs, and far less than Python can write back.
 MAX_NESTING = 20

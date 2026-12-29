@@ -1,8 +1,8 @@
 The model follows Domain-Driven Design: the classes use the same words as the people who read the figures.
 
-![Class diagram: a Plant Snapshot owns its metadata, its audit, its Machines and its Invalid Rows. Each Machine owns its Product Outputs.](images/domain-model.svg)
+![Class diagram: a Plant Snapshot owns its metadata, its Machines and its Invalid Rows. Each Machine owns its Product Outputs.](images/domain-model.svg)
 
-The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `Machine` tracks a `ProductOutput` for every Product it makes. Every incoming row is checked against `ValidationRules`. A valid one becomes a `CycleEvent` and is counted by its Machine; the others are listed as Invalid Rows. The `IngestionAudit` counts both.
+The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `Machine` tracks a `ProductOutput` for every Product it makes. Every incoming row is checked against `ValidationRules`. A valid one becomes a `CycleEvent` and is counted by its Machine; the others are listed as Invalid Rows. The `PlantSnapshot` works out how many there were of each from its Machines and Invalid Rows, so the counts can't disagree.
 
 ## How Domain-Driven Design is used
 
@@ -23,7 +23,6 @@ The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `M
 | `PlantSnapshot` | Everything that is saved about one source file. |
 | `Machine` | The aggregate root for production: it holds the counts for each Product it makes. |
 | `ProductOutput` | What one Machine made of one Product. |
-| `IngestionAudit` | How many records were valid, and how many errors of each type there were. |
 | `InvalidRow` | A record that was left out, with all its errors. |
 | `FieldError` | One reason why a record can't be trusted. |
 | `ValidationRules` | The limits that a record is checked against. They are not saved. |
@@ -49,7 +48,7 @@ Why the counts belong to Machines is explained in [Design Decisions](https://git
 
 ## The five metrics
 
-Each metric is one small function in [`metrics.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/core/metrics.py). It takes a Plant Snapshot and returns a Figure.
+`total_records` and `total_defects` are counts on the `PlantSnapshot`. Each of the other three is one small function in [`metrics.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/core/metrics.py) that takes a Plant Snapshot and returns a Figure.
 
 | Required metric | Field in `results.json` | How it is calculated | Sample |
 | --- | --- | --- | --- |

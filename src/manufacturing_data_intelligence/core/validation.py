@@ -1,20 +1,112 @@
-"""Decide whether a raw row can be trusted."""
+"""Decide whether a source record can be trusted.
+
+It becomes a Cycle Event, or an Invalid Row with its Field Errors.
+"""
 
 import math
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from enum import StrEnum
+from typing import Any, Self
 
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode, FieldError
-from manufacturing_data_intelligence.core.events import (
-    EVENT_FIELD_BY_COLUMN,
-    CycleEvent,
-    ProductionStatus,
-)
-from manufacturing_data_intelligence.core.readers import SURPLUS_VALUES
+# The required columns, and the Cycle Event field each one fills.
+EVENT_FIELD_BY_COLUMN = {
+    "Timestamp": "timestamp",
+    "Machine ID": "machine_id",
+    "Product ID": "product_id",
+    "Cycle Time": "cycle_time",
+    "Production Status": "production_status",
+    "Defect Count": "defect_count",
+    "Temperature": "temperature",
+}
+
+# The key for values that come after the last column of a CSV header.
+SURPLUS_VALUES = "(surplus values)"
 
 # The largest whole number that every JSON reader keeps exact. The limit also keeps sums finite.
 LARGEST_NUMBER = 2**53 - 1
+
+
+class ProductionStatus(StrEnum):
+    COMPLETED = "Completed"
+    REJECTED = "Rejected"
+    DOWNTIME = "Downtime"
+
+
+@dataclass(frozen=True)
+class CycleEvent:
+    timestamp: datetime
+    machine_id: str
+    product_id: str
+    cycle_time: float
+    production_status: ProductionStatus
+    defect_count: int
+    temperature: float
+
+    @property
+    def is_part(self) -> bool:
+        """Every cycle that is not Downtime makes exactly one part."""
+        return self.production_status is not ProductionStatus.DOWNTIME
+
+    @property
+    def is_good_part(self) -> bool:
+        return self.production_status is ProductionStatus.COMPLETED and self.defect_count == 0
+
+    @property
+    def is_defective_part(self) -> bool:
+        return self.is_part and not self.is_good_part
+
+
+class DataErrorCode(StrEnum):
+    MISSING_VALUE = "missing_value"
+    INVALID_FORMAT = "invalid_format"
+    OUT_OF_RANGE = "out_of_range"
+    UNKNOWN_VALUE = "unknown_value"
+    DUPLICATE_RECORD = "duplicate_record"
+
+
+@dataclass(frozen=True)
+class FieldError:
+    field: str | None
+    code: DataErrorCode
+    raw_value: Any
+    message: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "field": self.field,
+            "code": self.code.value,
+            "raw_value": self.raw_value,
+            "message": self.message,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        return cls(
+            field=data["field"],
+            code=DataErrorCode(data["code"]),
+            raw_value=data["raw_value"],
+            message=data["message"],
+        )
+
+
+@dataclass(frozen=True)
+class InvalidRow:
+    row_number: int
+    errors: tuple[FieldError, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "row_number": self.row_number,
+            "errors": [error.to_dict() for error in self.errors],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        return cls(
+            row_number=data["row_number"],
+            errors=tuple(FieldError.from_dict(error) for error in data["errors"]),
+        )
 
 
 @dataclass(frozen=True)
