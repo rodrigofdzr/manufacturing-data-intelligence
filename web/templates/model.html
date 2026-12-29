@@ -1,0 +1,33 @@
+<section id="model">
+  <h2>The Plant Snapshot is the aggregate</h2>
+  <p>In Domain-Driven Design, an aggregate is a group of objects that is changed and saved as one. Its root is the only way in. Here the root is <code>PlantSnapshot</code>. It holds a <code>Machine</code> for each machine in the file, and each <code>Machine</code> holds a <code>ProductOutput</code> for each product it made.</p>
+  <blockquote cite="https://www.cosmicpython.com/book/chapter_07_aggregate.html">
+    <p>An aggregate is just a domain object that contains other domain objects and lets us treat the whole collection as a single unit.</p>
+    <footer>Harry Percival and Bob Gregory, <a href="https://www.cosmicpython.com/book/chapter_07_aggregate.html">Architecture Patterns with Python</a></footer>
+  </blockquote>
+
+  {{ show_diagram("domain-model", "Everything belongs to the Plant Snapshot. A Cycle Event is counted, but never kept.") }}
+
+  <h3>One way in</h3>
+  <p>Ingestion only talks to the root. The event is then passed down, and each level adds to its own counts.</p>
+  <div class="chain">
+    {{ show_code(code("core/snapshot.py", "PlantSnapshot.record_cycle")) }}
+    {{ show_code(code("core/snapshot.py", "Machine.record_cycle")) }}
+    {{ show_code(code("core/snapshot.py", "ProductOutput.record_cycle")) }}
+  </div>
+
+  <div class="split even">
+    <div>
+      <h3>Saved and found whole</h3>
+      <p>The repository, <code>SnapshotStore</code>, has no way to save one machine. It takes and returns complete snapshots, in Azure SQL or in memory.</p>
+      {{ show_code(excerpt("api/storage.py", "def save(self, analysis_id: UUID", "def find(self, analysis_id: UUID)")) }}
+    </div>
+    <div>
+      <h3>Counts that can't disagree</h3>
+      <p>A total that can be worked out is never stored. Total parts is always good parts plus defective parts, because there is no second number to go wrong.</p>
+      {{ show_code(code("core/snapshot.py", "ProductOutput.total_parts")) }}
+    </div>
+  </div>
+
+  <p>Production is grouped by machine because every record comes from one. For a file with ten times more records from the same machines and products, the counts take the same space.</p>
+</section>

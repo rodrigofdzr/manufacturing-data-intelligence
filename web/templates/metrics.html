@@ -1,0 +1,56 @@
+<section id="metrics">
+  <h2>Count first, calculate later</h2>
+  <p>Reading the file only adds to counts. A metric is a small function that reads those counts when somebody asks for it. A new metric is a new function, and the source file isn't read again.</p>
+
+  {{ show_diagram("components", "Inside the API: the core counts on the left and calculates on the right") }}
+
+  <h3>Ten figures from the same counts</h3>
+  <p>Choose a metric to see its code, the counts it reads and its result for the sample.</p>
+  <div class="picker" data-picker>
+    <div class="choices">
+      {% for required, title in [(true, "Required by the assessment"), (false, "More from the same counts")] %}
+      <div role="group" aria-label="{{ title }}">
+        <p>{{ title }}</p>
+        {% for metric in metrics if metric.required == required %}
+        <button type="button" data-choose-metric="{{ metric.id }}" aria-pressed="false">{{ metric.name }}</button>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="answers">
+      {% for metric in metrics %}
+      <article data-metric="{{ metric.id }}" aria-labelledby="{{ metric.id }}">
+        <h4 id="{{ metric.id }}">{{ metric.name }}</h4>
+        <p class="result">{{ metric.result }}</p>
+        <p>{{ metric.summary }}</p>
+        {% if metric.bars is defined %}{{ show_bars(metric.bars, metric.name) }}{% endif %}
+        {% if metric.table is defined %}
+        <div class="scroll" tabindex="0" role="group" aria-label="{{ metric.name }}">
+        <table class="figures numbers">
+          <thead><tr><th scope="col">Machine</th>{% for column in metric.table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for name, cells in metric.table.rows.items() %}
+            <tr><th scope="row">{{ name }}</th>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% endif %}
+        <p class="reads">Reads {% for name in metric.reads %}<code>{{ name }}</code>{% if not loop.last %} and {% endif %}{% endfor %}</p>
+        {% for snippet in metric.code %}{{ show_code(snippet) }}{% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="split even">
+    <div>
+      <h3>Why save a sum and a count, not an average</h3>
+      <p>Averaging the machines' own averages gives {{ "%.2f" | format(average_of_averages) }}. The right figure for the plant is {{ "%.2f" | format(report.metrics.average_cycle_time) }}, because the machines ran different numbers of cycles. With <code>cycle_time_sum</code> and <code>cycle_time_count</code>, the right one can always be calculated.</p>
+    </div>
+    <div>
+      <h3>What these counts can't answer</h3>
+      <p>Trends by hour or day, and anything about temperature. Both values are checked and then dropped, which keeps the snapshot small. Adding them means a new snapshot format and reading the source files again. <a href="{{ repository }}/blob/main/docs/adr/0005-no-time-dimension.md">The decision is written down</a>.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,145 @@
+<section id="journey">
+  <h2>Follow a row</h2>
+  <p>In a factory, a tag travels with each part along the line. Here the yellow tag is a row of the file. Choose one, and step through what the code does with it.</p>
+
+  <div class="journey" data-journey>
+    <div class="rows" role="group" aria-label="Choose a row">
+      {% for journey in journeys %}
+      <button type="button" data-choose-row aria-pressed="{{ 'true' if loop.first else 'false' }}"><strong>Row {{ journey.row_number | thousands }}</strong> {{ journey.name }}</button>
+      {% endfor %}
+    </div>
+    <div class="controls">
+      <button type="button" data-move="-1">Back</button>
+      <button type="button" data-move="1">Next step</button>
+      <p data-position role="status"></p>
+    </div>
+
+    {% for journey in journeys %}
+    {% set counted = journey.counts is not none %}
+    {% set parsed = journey.event is not none %}
+    {% set steps = ["Read"] + ["Parse"] + (["Look for a duplicate"] if parsed else []) + (["Count"] if counted else ["Set aside"]) %}
+    <article data-row aria-label="Row {{ journey.row_number }}: {{ journey.name }}">
+      <ol class="stations" aria-hidden="true">
+        {% for step in steps %}
+        <li data-station><span>{{ step }}</span></li>
+        {% endfor %}
+      </ol>
+
+      <section data-step>
+        <h3>Read: a line of text becomes a dictionary</h3>
+        <div class="split">
+          <div>
+            <p>The reader yields one row and waits. Every value is still text, and nobody knows yet if it can be trusted.</p>
+            <p class="tag"><code>{{ journey.line }}</code></p>
+            <table class="fields">
+              <caption>dict</caption>
+              {% for column, value in journey.cells.items() %}
+              <tr><th scope="row">{{ column }}</th><td><code>"{{ value }}"</code></td></tr>
+              {% endfor %}
+            </table>
+          </div>
+          {{ show_code(excerpt("core/readers.py", "for cells in reader:", "yield row")) }}
+        </div>
+      </section>
+
+      <section data-step>
+        {% if parsed %}
+        <h3>Parse: the dictionary becomes a CycleEvent</h3>
+        {% else %}
+        <h3>Parse: the dictionary becomes a list of errors</h3>
+        {% endif %}
+        <div class="split">
+          <div>
+            {% if parsed %}
+            <p>Every field was right, so the text turns into real types. A <code>CycleEvent</code> can't be changed after this.</p>
+            <table class="fields tagged">
+              <caption>CycleEvent</caption>
+              {% for field, value in journey.event.items() %}
+              <tr><th scope="row">{{ field }}</th><td><code>{{ value }}</code></td></tr>
+              {% endfor %}
+            </table>
+            {% else %}
+            <p>Every field is checked, so a row shows all its problems at once. This one has {{ journey.invalid_row.errors | length }}.</p>
+            {% for error in journey.invalid_row.errors %}
+            <table class="fields wrong">
+              <caption>FieldError</caption>
+              {% for name, value in error.items() %}
+              <tr><th scope="row">{{ name }}</th><td><code>{{ value }}</code></td></tr>
+              {% endfor %}
+            </table>
+            {% endfor %}
+            {% endif %}
+          </div>
+          {{ show_code(code("core/validation.py", "parse_cycle_event")) }}
+        </div>
+      </section>
+
+      {% if parsed %}
+      <section data-step>
+        <h3>Look for a duplicate: has this machine already reported this moment?</h3>
+        <div class="split">
+          <div>
+            <p>A machine can't finish two cycles at the same moment. The key uses parsed values, so two ways of writing the same time still match.</p>
+            <p class="tag"><code>({{ journey.key | join(", ") }})</code></p>
+            {% if counted %}
+            <p>The key is new. It goes into the set, and the row can be counted.</p>
+            {% else %}
+            <p><strong>The key is already in the set.</strong> The first record was counted, so this one is left out.</p>
+            {% endif %}
+          </div>
+          {{ show_code(excerpt("core/ingestion.py", "key = duplicate_key(event, rules)", "errors = [duplicate_error(row, rules)]")) }}
+        </div>
+      </section>
+      {% endif %}
+
+      <section data-step>
+        {% if counted %}
+        <h3>Count: the row adds to the counts, and is forgotten</h3>
+        <div class="split">
+          <div>
+            <div class="nest">
+              <h4>PlantSnapshot</h4>
+              {{ show_counts([{"name": "valid_records", "before": journey.valid_records[0], "after": journey.valid_records[1], "changed": true}, {"name": "invalid_records", "before": journey.invalid_records[0], "after": journey.invalid_records[1], "changed": false}]) }}
+              <div class="nest">
+                <h4>Machine {{ journey.counts.machine_id }}</h4>
+                {{ show_counts(journey.counts.machine) }}
+                <div class="nest">
+                  <h4>ProductOutput {{ journey.counts.product_id }}</h4>
+                  {{ show_counts(journey.counts.output) }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            {{ show_code(code("core/snapshot.py", "PlantSnapshot.record_cycle")) }}
+            {{ show_code(code("core/snapshot.py", "Machine.record_cycle")) }}
+            {{ show_code(code("core/snapshot.py", "ProductOutput.record_cycle")) }}
+          </div>
+        </div>
+        {% else %}
+        <h3>Set aside: the row is listed with its reasons</h3>
+        <div class="split">
+          <div>
+            <p>No production figure includes this row, but it isn't lost. Anyone can see which row it was and what was wrong.</p>
+            <div class="nest">
+              <h4>PlantSnapshot</h4>
+              {{ show_counts([{"name": "valid_records", "before": journey.valid_records[0], "after": journey.valid_records[1], "changed": false}, {"name": "invalid_records", "before": journey.invalid_records[0], "after": journey.invalid_records[1], "changed": true}]) }}
+              <div class="nest wrong">
+                <h4>InvalidRow {{ journey.row_number }}</h4>
+                {% for error in journey.invalid_row.errors %}
+                <p><code>{{ error.code }}</code> {{ error.message }}</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          <div>
+            {{ show_code(code("core/snapshot.py", "PlantSnapshot.record_invalid_row")) }}
+            {{ show_code(excerpt("core/validation.py", "class InvalidRow:", "errors: tuple[FieldError, ...]")) }}
+          </div>
+        </div>
+        {% endif %}
+      </section>
+    </article>
+    {% endfor %}
+  </div>
+</section>

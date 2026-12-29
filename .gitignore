@@ -17,5 +17,5 @@ dist/
 # Local settings
 .env
 
-# The page, put together by scripts/build_site.sh
+# The page, built by scripts/build_page.py
 _site/

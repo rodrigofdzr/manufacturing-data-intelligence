@@ -1,0 +1,32 @@
+<section id="parse">
+  <h2>Parse, don't validate</h2>
+  <p>A check that only answers yes or no throws away what it learned. The row is still a dictionary of text, and the next function has to trust it or check it again.</p>
+  <p>This project parses instead. <code>parse_cycle_event</code> takes the untrusted row and returns one of two things: a <code>CycleEvent</code>, or the list of what is wrong. The type itself says that the row was checked.</p>
+  <blockquote cite="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">
+    <p>The difference between validation and parsing lies almost entirely in how information is preserved.</p>
+    <footer>Alexis King, <a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Parse, don't validate</a></footer>
+  </blockquote>
+
+  {% set first = journeys[0] %}
+  <div class="split even">
+    <table class="fields">
+      <caption>Row {{ first.row_number }} as a dict: all text</caption>
+      {% for column, value in first.cells.items() %}
+      <tr><th scope="row">{{ column }}</th><td><code>"{{ value }}"</code></td></tr>
+      {% endfor %}
+    </table>
+    <table class="fields tagged">
+      <caption>Row {{ first.row_number }} as a CycleEvent: real types</caption>
+      {% for field, value in first.event.items() %}
+      <tr><th scope="row">{{ field }}</th><td><code>{{ value }}</code></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <h3>What this gives the rest of the code</h3>
+  <ul class="points">
+    <li><strong>Nothing is checked twice.</strong> Counting takes a <code>CycleEvent</code>, so it never asks if a cycle time is a number.</li>
+    <li><strong>Errors are data.</strong> They are returned, not raised, so one row can report all its problems.</li>
+    <li><strong>One way in.</strong> Only <code>parse_cycle_event</code> creates a <code>CycleEvent</code>. Python can't enforce this, so it is a rule the code follows.</li>
+  </ul>
+</section>

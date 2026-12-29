@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Domain model: class diagram (UML)</title>
-<desc id="d">Plant Snapshot owns one Batch Metadata, many Machines and many Invalid Rows. A Machine owns many Product Outputs. An Invalid Row owns one or more Field Errors. The Plant Snapshot counts each valid Cycle Event but does not keep it.</desc>
+<desc id="d">Plant Snapshot is the aggregate root. It owns one Batch Metadata, many Machines and many Invalid Rows. A Machine owns many Product Outputs. An Invalid Row owns one or more Field Errors. The Plant Snapshot counts each valid Cycle Event but does not keep it.</desc>
 <defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#5b6778" stroke-width="1.8"/></marker><marker id="own" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#1b2433"/></marker></defs>
 <rect width="1200" height="880" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
 <rect x="450" y="40" width="300" height="246" fill="#ffffff" stroke="#08427b" stroke-width="1.6"/><rect x="450" y="40" width="300" height="50" fill="#08427b"/>
-<text x="600" y="58" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«saved snapshot»</text>
+<text x="600" y="58" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«aggregate root»</text>
 <text x="600" y="79" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">PlantSnapshot</text>
 <text x="462" y="112" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">metadata</text>
 <text x="462" y="133" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">machines</text>
@@ -33,7 +33,7 @@
 <text x="902" y="133" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">generated_at</text>
 <text x="902" y="154" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">source_file</text>
 <rect x="40" y="350" width="270" height="246" fill="#ffffff" stroke="#2a6fb8" stroke-width="1.6"/><rect x="40" y="350" width="270" height="50" fill="#2a6fb8"/>
-<text x="175" y="368" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«aggregate root»</text>
+<text x="175" y="368" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">«entity»</text>
 <text x="175" y="389" font-size="16.5" fill="#ffffff" font-weight="700" text-anchor="middle">Machine</text>
 <text x="52" y="422" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">machine_id</text>
 <text x="52" y="443" font-size="15" fill="#1b2433" font-weight="400" text-anchor="start">total_records</text>

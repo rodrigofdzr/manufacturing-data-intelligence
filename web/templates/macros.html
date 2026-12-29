@@ -1,0 +1,40 @@
+{% macro show_code(snippet) %}
+<figure class="code">
+  <figcaption><a href="{{ snippet.url }}">{{ snippet.place }}</a></figcaption>
+  <pre tabindex="0"><code>{{ snippet.html }}</code></pre>
+</figure>
+{% endmacro %}
+
+{% macro show_diagram(name, caption) %}
+<figure class="diagram">
+  <div class="diagram-frame" tabindex="0" role="group" aria-label="{{ caption }}">{{ diagram(name) }}</div>
+  <figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro show_bars(bars, name) %}
+<table class="bars">
+  <caption class="hidden-text">{{ name }}</caption>
+  {% for bar in bars %}
+  <tr>
+    <th scope="row">{{ bar.label }}</th>
+    <td><span class="bar" style="--width: {{ bar.width }}%"></span><span>{{ bar.text }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+
+{% macro show_counts(counts) %}
+<dl class="counts">
+  {% for count in counts %}
+  <div{% if count.changed %} class="changed"{% endif %}>
+    <dt>{{ count.name }}</dt>
+    {% if count.changed %}
+    <dd><span class="old">{{ count.before }}</span> <span class="hidden-text">becomes</span> <strong>{{ count.after }}</strong></dd>
+    {% else %}
+    <dd>{{ count.after }}</dd>
+    {% endif %}
+  </div>
+  {% endfor %}
+</dl>
+{% endmacro %}

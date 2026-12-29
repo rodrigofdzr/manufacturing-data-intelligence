@@ -1,0 +1,53 @@
+{% set figures = report.metrics %}
+<section class="opening" id="top">
+  <h1>{{ figures.total_records | thousands }} production records, counted one row at a time</h1>
+  <p class="lead">Factory files can't be trusted as they are. This project checks every record, leaves out the ones with errors and says why, and calculates the figures from the rest.</p>
+
+  <figure class="records">
+    <svg viewBox="0 0 {{ outcomes.width }} {{ outcomes.height }}" role="img" aria-label="Every record of the sample file as a small square, colored by what happened to it.">
+      {% for name, path in outcomes.paths.items() %}
+      <path class="{{ name }}" d="{{ path }}"/>
+      {% endfor %}
+    </svg>
+    <ul class="legend">
+      <li class="good"><strong>{{ outcomes.counts.good | thousands }}</strong> good parts</li>
+      <li class="defective"><strong>{{ outcomes.counts.defective }}</strong> defective parts</li>
+      <li class="downtime"><strong>{{ outcomes.counts.downtime }}</strong> Downtime records</li>
+      <li class="invalid"><strong>{{ outcomes.counts.invalid }}</strong> invalid rows</li>
+    </ul>
+    <figcaption>Each square is one record of the sample file, in the order it was read.</figcaption>
+  </figure>
+
+  <h2 class="small">The five required metrics</h2>
+  <div class="scroll" tabindex="0" role="group" aria-label="The five required metrics">
+  <table class="figures">
+    <thead><tr><th scope="col">Metric</th><th scope="col">Sample</th><th scope="col">How it is calculated</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Total records</th><td>{{ figures.total_records | thousands }}</td><td>{{ report.data_quality.valid_records | thousands }} valid + {{ report.data_quality.invalid_records }} invalid</td></tr>
+      <tr><th scope="row">Average cycle time</th><td>{{ "%.2f" | format(figures.average_cycle_time) }}</td><td>Mean of the valid cycles that are not Downtime</td></tr>
+      <tr><th scope="row">Total defects</th><td>{{ figures.total_defects }}</td><td>Sum of the defects on every valid record</td></tr>
+      <tr><th scope="row">Production count by machine</th><td>{{ report.parts.good_parts | thousands }}</td><td>Good parts only, here added up over {{ report.machines | length }} machines</td></tr>
+      <tr><th scope="row">Error rate</th><td>{{ "%.2f" | format(figures.error_rate_percentage) }}%</td><td>{{ report.data_quality.invalid_records }} ÷ {{ figures.total_records | thousands }} × 100</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <details>
+    <summary>See the {{ invalid_rows | length }} invalid rows and their reasons</summary>
+    <div class="scroll" tabindex="0" role="group" aria-label="Invalid rows">
+    <table class="figures">
+      <thead><tr><th scope="col">Row</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Reason</th></tr></thead>
+      <tbody>
+        {% for row in invalid_rows %}{% for error in row.errors %}
+        <tr>
+          <th scope="row">{{ row.row_number }}</th>
+          <td>{{ error.field or "Whole row" }}</td>
+          <td><code>{% if error.raw_value is mapping %}{{ error.raw_value.values() | join(", ") }}{% else %}{{ error.raw_value or "(empty)" }}{% endif %}</code></td>
+          <td>{{ error.message }}</td>
+        </tr>
+        {% endfor %}{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+</section>

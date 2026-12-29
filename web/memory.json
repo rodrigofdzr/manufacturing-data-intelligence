@@ -1,0 +1,9 @@
+{
+  "records": 1000000,
+  "file_mb": 59,
+  "reading_only_mb": 0,
+  "one_at_a_time_mb": 216,
+  "all_loaded_mb": 831,
+  "python": "3.13.11",
+  "system": "Darwin arm64"
+}

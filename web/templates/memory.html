@@ -1,0 +1,27 @@
+<section id="memory">
+  <h2>One row in memory at a time</h2>
+  <p>The CSV reader is a generator. It yields a row, the row is counted, and then nothing needs it anymore, so Python can free it. This is what stays:</p>
+
+  <div class="split">
+    <div class="scroll" tabindex="0" role="group" aria-label="What stays in memory">
+    <table class="figures">
+      <thead><tr><th scope="col">What stays</th><th scope="col">Memory</th><th scope="col">In the sample</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Counts</th><td>O(machines × products)</td><td>{{ product_outputs }} product counts</td></tr>
+        <tr><th scope="row">Keys to find duplicates</th><td>O(valid records)</td><td>{{ report.data_quality.valid_records | thousands }} small keys</td></tr>
+        <tr><th scope="row">Invalid rows</th><td>O(invalid rows)</td><td>{{ report.data_quality.invalid_records }} rows</td></tr>
+      </tbody>
+    </table>
+    </div>
+    {{ show_code(excerpt("core/ingestion.py", "seen_keys = set()", "snapshot.record_cycle(event)")) }}
+  </div>
+
+  <h3>Measured with {{ memory.records | thousands }} records</h3>
+  <table class="bars wide">
+    <caption>Memory that the analysis added, for a CSV file of {{ memory.file_mb }} MB</caption>
+    <tr><th scope="row">One row at a time</th><td><span class="bar" style="--width: {{ (memory.one_at_a_time_mb / memory.all_loaded_mb * 100) | round(1) }}%"></span><span>{{ memory.one_at_a_time_mb }} MB</span></td></tr>
+    <tr class="other"><th scope="row">All rows loaded first</th><td><span class="bar" style="--width: 100%"></span><span>{{ memory.all_loaded_mb }} MB</span></td></tr>
+  </table>
+  <p>Almost all of the {{ memory.one_at_a_time_mb }} MB are the keys. Reading the same file without counting added less than 1 MB. So memory still grows with the file, but each valid record costs one small key and not a whole dictionary of text. That is the price of finding a duplicate anywhere in the file.</p>
+  <p class="note">The records were made up, and <a href="{{ repository }}/blob/main/scripts/measure_memory.py">the script that measures this</a> is in the repository. A JSON file is different: its text is loaded whole, because the standard library can't stream JSON, but its records are still read one at a time.</p>
+</section>

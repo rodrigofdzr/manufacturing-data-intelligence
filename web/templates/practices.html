@@ -1,0 +1,49 @@
+<section id="practices">
+  <h2>How it was built</h2>
+
+  <div class="practice">
+    <h3>Domain-Driven Design</h3>
+    <div>
+      <p>The code uses the same words as the factory, and <a href="{{ repository }}/blob/main/GLOSSARY.md">the glossary</a> defines each one. The rules live in the model. What counts as a good part is written once, and everything else asks the event.</p>
+      {{ show_code(excerpt("core/validation.py", "@property", "return self.is_part and not self.is_good_part")) }}
+    </div>
+  </div>
+
+  <div class="practice">
+    <h3>Agentic coding</h3>
+    <div>
+      <p>Coding agents wrote the code, the tests and the documentation. I made most of the architecture decisions, and I reviewed and approved the output. The work followed a written specification:</p>
+      <ol class="flow">
+        <li><a href="{{ repository }}/issues/1">One issue with the spec</a>: the problem, the user stories and the decisions.</li>
+        <li><a href="{{ repository }}/issues?q=is%3Aissue%20state%3Aclosed">19 issues made from it</a>, each with its own acceptance criteria.</li>
+        <li>A subagent for each issue that an agent could do: 18 of the 19. The last one, moving the live database, was mine.</li>
+        <li>An automatic review against the criteria before each merge.</li>
+        <li>My own review. I read and debugged the code, and asked for what looked repeated or unclear to be simplified. Building the whole report went from 1,471 function calls to 175, with the same results.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="practice">
+    <h3>Immutable value objects</h3>
+    <div>
+      <p>Facts can't change after they are created. <code>CycleEvent</code>, <code>FieldError</code>, <code>InvalidRow</code>, <code>ValidationRules</code> and <code>BatchMetadata</code> are frozen dataclasses. Only the three classes that count can change: <code>PlantSnapshot</code>, <code>Machine</code> and <code>ProductOutput</code>.</p>
+      {{ show_code(excerpt("core/validation.py", "@dataclass(frozen=True)", "temperature: float")) }}
+    </div>
+  </div>
+
+  <div class="practice">
+    <h3>Pure functions for the metrics</h3>
+    <div>
+      <p>A metric takes a snapshot, returns a figure and changes nothing. The same snapshot always gives the same answer, so the command, the API and this page can't disagree. This page was built by calling these functions.</p>
+      {{ show_code(code("core/metrics.py", "error_rate_percentage")) }}
+    </div>
+  </div>
+
+  <div class="practice">
+    <h3>CI/CD that publishes nothing unless every check passes</h3>
+    <div>
+      <p>Code style, types, the Python tests, tests against a real SQL Server, the page's tests and a trial run of the API's container all have to pass. Only then are the API, this page and the wiki updated, in that order. If the new API doesn't answer, the page and the wiki stay as they were.</p>
+    </div>
+    {{ show_diagram("deployment", "How a change on main reaches Azure and GitHub Pages") }}
+  </div>
+</section>
