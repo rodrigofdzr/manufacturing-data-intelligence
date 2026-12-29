@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { explainLimit, LONGEST_LIST, readGrid, readOutputs } from "../../web/js/breakdowns.js";
+import {
+  explainLimit,
+  LONGEST_LIST,
+  readCycleTimes,
+  readGrid,
+  readOutputs,
+} from "../../web/js/breakdowns.js";
 
 test("lists the Good Parts and Defective Parts of each Machine or Product", () => {
   const outputs = readOutputs({
@@ -25,6 +31,43 @@ test("draws no bars when no parts were made", () => {
 
 test("lists nothing when the report has no Machines", () => {
   assert.deepEqual(readOutputs({}), []);
+});
+
+test("shades the Average Cycle Time of each Machine from the shortest to the longest", () => {
+  const cycleTimes = readCycleTimes({
+    Press: { average_cycle_time: 1060 },
+    Lathe: { average_cycle_time: 1040.5 },
+    Mill: { average_cycle_time: 1079.5 },
+  });
+
+  assert.deepEqual(cycleTimes, [
+    { text: "1,060.00", shade: 0.5 },
+    { text: "1,040.50", shade: 0 },
+    { text: "1,079.50", shade: 1 },
+  ]);
+});
+
+test("says there is no data for a Machine with only Downtime, and leaves it out of the shading", () => {
+  const cycleTimes = readCycleTimes({
+    Press: { average_cycle_time: null },
+    Lathe: { average_cycle_time: 40 },
+    Mill: { average_cycle_time: 50 },
+  });
+
+  assert.deepEqual(cycleTimes, [
+    { text: "No data", shade: 0 },
+    { text: "40.00", shade: 0 },
+    { text: "50.00", shade: 1 },
+  ]);
+});
+
+test("shades no cycle time when there is nothing to compare", () => {
+  const readShades = (...averages) =>
+    readCycleTimes(averages.map((average) => ({ average_cycle_time: average }))).map(({ shade }) => shade);
+
+  assert.deepEqual(readShades(40), [0]);
+  assert.deepEqual(readShades(40, 40), [0, 0]);
+  assert.deepEqual(readShades(null, null), [0, 0]);
 });
 
 function buildReport() {
@@ -76,10 +119,17 @@ test("accepts names that JavaScript objects already use", () => {
 
 test("shortens very long lists, so that a file with a unique name in every record still opens", () => {
   const names = Array.from({ length: LONGEST_LIST + 1 }, (_, index) => `Machine ${index}`);
-  const output = { total_parts: 1, good_parts: 1, defective_parts: 0, products: {} };
+  const output = {
+    total_parts: 1,
+    good_parts: 1,
+    defective_parts: 0,
+    average_cycle_time: 40,
+    products: {},
+  };
   const many = Object.fromEntries(names.map((name) => [name, output]));
 
   assert.equal(readOutputs(many).length, LONGEST_LIST);
+  assert.equal(readCycleTimes(many).length, LONGEST_LIST);
   const grid = readGrid({ machines: many, products: many }, "good_parts");
   assert.equal(grid.machines.length, LONGEST_LIST);
   assert.equal(grid.products.length, LONGEST_LIST);

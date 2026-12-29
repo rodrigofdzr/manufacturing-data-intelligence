@@ -1,6 +1,6 @@
-// Draws the parts by Machine and by Product, and the grid of every Machine and Product pair.
+// Draws the lists of Machines and of Products, and the grid of every Machine and Product pair.
 
-import { explainLimit, readGrid, readOutputs } from "./breakdowns.js";
+import { explainLimit, readCycleTimes, readGrid, readOutputs } from "./breakdowns.js";
 import { createElement } from "./elements.js";
 
 const measures = document.querySelector("#grid-measures");
@@ -35,13 +35,14 @@ export function showBreakdowns(report) {
   limit.textContent = explainLimit(report);
   limit.hidden = limit.textContent === "";
 
-  showOutputs("#machines", report.machines);
+  showOutputs("#machines", report.machines, readCycleTimes(report.machines));
   showOutputs("#products", report.products);
   showGrid();
 }
 
-function showOutputs(selector, outputs) {
-  const rows = readOutputs(outputs).map((output) =>
+// Only Machines have cycle times.
+function showOutputs(selector, outputs, cycleTimes = []) {
+  const rows = readOutputs(outputs).map((output, index) =>
     createElement(
       "tr",
       {},
@@ -58,6 +59,7 @@ function showOutputs(selector, outputs) {
       ),
       createElement("td", {}, output.goodParts),
       createElement("td", {}, output.defectiveParts),
+      ...cycleTimes.slice(index, index + 1).map(createShadedCell),
     ),
   );
   document.querySelector(selector).replaceChildren(...rows);
@@ -106,7 +108,11 @@ function createCell(cell) {
     const dash = createElement("span", { ariaHidden: "true" }, "–");
     return createElement("td", {}, dash, createElement("span", { className: "for-screen-readers" }, "No records"));
   }
-  const element = createElement("td", {}, cell.text);
+  return createShadedCell(cell);
+}
+
+function createShadedCell(cell) {
+  const element = createElement("td", { className: "shaded" }, cell.text);
   element.style.setProperty("--shade", cell.shade);
   return element;
 }

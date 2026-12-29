@@ -22,7 +22,7 @@ const showResultsButton = document.querySelector("#show-results");
 let lastChoice;
 let uploadedAnalysis;
 
-document.querySelector("#api-documentation").href = `${API}/docs`;
+for (const link of document.querySelectorAll(".api-documentation")) link.href = `${API}/docs`;
 
 sampleButton.addEventListener("click", showSample);
 uploadButton.addEventListener("click", () => {

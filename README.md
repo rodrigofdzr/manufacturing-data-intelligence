@@ -20,7 +20,7 @@ Someone who needs production figures then has to clean the file by hand. They ca
 
 This project does that work the same way every time. It answers two questions:
 
-- **What was produced?** Parts made, defects and Average Cycle Time, by Machine and by Product.
+- **What was produced?** Parts made and defects by Machine and by Product, and Average Cycle Time by Machine.
 - **How far can the file be trusted?** The Error Rate, and every Invalid Row with its row number, its original values and its errors.
 
 ## 2. Solution architecture
@@ -232,7 +232,7 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 367 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 367 Python tests and 41 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
@@ -240,7 +240,7 @@ There are 367 Python tests and 33 page tests, and all of them pass. A test that 
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
 | API | 156 | Each address gives the right answer, uploads can be listed and looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
-| Page | 33 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
+| Page | 41 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, the chosen theme is kept, and no sample name is written into the page's code. |
 
 The expected sample figures were calculated separately from the project's code. Another test checks that the saved files in `output/` are up to date.
 

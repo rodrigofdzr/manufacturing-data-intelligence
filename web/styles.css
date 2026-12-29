@@ -1,35 +1,32 @@
 :root {
   color-scheme: light dark;
 
-  /* Marking blue and the brass that shows through where it is scribed. The same in both themes. */
-  --marking-blue: #14337a;
+  /* The introduction looks the same in both themes, except for a darker background in the dark one. */
+  --deep-blue: light-dark(#004975, #001d33);
   --on-blue: #ffffff;
-  --on-blue-quiet: #cfdaf5;
-  --brass: #f2c661;
-  --on-brass: #14224a;
+  --on-blue-quiet: #d1e4ff;
+  --line-blue: #9dc9ff;
+  --on-button: #004975;
 
-  --surface: #f1f4f8;
-  --ink: #14203a;
-  --ink-quiet: #4a586f;
-  --rule: #c5cedb;
-  --good: #2a55b8;
-  --defective: #b8560f;
+  --surface: light-dark(#ffffff, #1a1c1d);
+  --ink: light-dark(#000000, #eff1f2);
+  --ink-quiet: light-dark(#595e62, #a4abb3);
+  --rule: light-dark(#c1c7cc, #43464a);
+  --good: light-dark(#007bc0, #56b0ff);
+  --defective: light-dark(#ed0007, #ff6e6f);
 
   /* DIN is the lettering of technical drawings. Apple and Windows devices include a version of it. */
   --din: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --marking-blue: #112a63;
-    --surface: #0d1526;
-    --ink: #e9eef8;
-    --ink-quiet: #a9b6cc;
-    --rule: #2e3b55;
-    --good: #7698ec;
-    --defective: #d9822b;
-  }
+/* Set by theme.js. Without it, the page follows the system. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -73,7 +70,7 @@ dd {
 .intro {
   position: relative;
   overflow: hidden;
-  background: var(--marking-blue);
+  background: var(--deep-blue);
   color: var(--on-blue);
 }
 
@@ -90,20 +87,54 @@ dd {
   outline-color: var(--on-blue);
 }
 
-.scribed-part {
+.part-drawing {
   position: absolute;
   top: 50%;
   right: max(-6rem, calc(50% - 44rem));
   width: 36rem;
   translate: 0 -50%;
   fill: none;
-  stroke: var(--brass);
+  stroke: var(--line-blue);
   stroke-width: 1;
   opacity: 0.75;
 }
 
-.site-name {
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
   margin-bottom: 2rem;
+}
+
+.top-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.top-links a {
+  text-decoration-color: var(--line-blue);
+}
+
+.theme-button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border: 2px solid var(--line-blue);
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: 700 1.0625rem/1.2 var(--din);
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  border-color: var(--on-blue);
+}
+
+.site-name {
   font: 700 1.125rem/1.3 var(--din);
 }
 
@@ -139,17 +170,17 @@ h1 {
 .button {
   min-height: 3.25rem;
   padding: 0.5rem 1.75rem;
-  border: 2px solid var(--brass);
+  border: 2px solid var(--on-blue);
   border-radius: 4px;
-  background: var(--brass);
-  color: var(--on-brass);
+  background: var(--on-blue);
+  color: var(--on-button);
   font: 700 1.25rem/1.2 var(--din);
   cursor: pointer;
 }
 
 .button:hover {
-  border-color: var(--on-blue);
-  background: var(--on-blue);
+  border-color: var(--on-blue-quiet);
+  background: var(--on-blue-quiet);
 }
 
 /* While a file is being analyzed. */
@@ -171,7 +202,7 @@ h1 {
 
 .messages progress {
   width: 100%;
-  accent-color: var(--brass);
+  accent-color: var(--line-blue);
 }
 
 .messages .button {
@@ -322,9 +353,10 @@ thead th {
   border-top: 0;
 }
 
-/* The names take all the space that the figures leave, however long either of them is. */
+/* The names take all the space that the figures leave. Very long figures scroll instead of squeezing them. */
 .outputs-table :is(th, td):first-child {
   width: 100%;
+  min-width: 6rem;
   padding-inline-start: 0;
 }
 
@@ -371,6 +403,24 @@ thead th {
 .defective {
   border: 1.5px solid var(--defective);
   background: repeating-linear-gradient(-45deg, var(--defective) 0 1.5px, transparent 1.5px 4.5px);
+}
+
+/* Stronger shading means a higher number. */
+.shaded {
+  background: color-mix(in srgb, var(--shade-color, var(--defective)) calc(var(--shade) * 50%), var(--surface));
+}
+
+/* The lines between the rows leave a gap here, which keeps neighbors with similar shades apart. */
+.outputs-table .shaded {
+  border-top: 2px solid var(--surface);
+}
+
+.outputs-table :is(th, td):nth-child(4) {
+  padding-inline-start: 0.75rem;
+}
+
+.table-note {
+  margin-top: 0.5rem;
 }
 
 /* Machine and product grid */
@@ -432,7 +482,6 @@ input[type="radio"] {
 }
 
 .grid-table td {
-  background: color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 50%), var(--surface));
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
@@ -676,7 +725,7 @@ a {
 
 /* On smaller screens the drawing moves to the corner, and messages stay narrow, so that they never meet. */
 @media (max-width: 70rem) {
-  .scribed-part {
+  .part-drawing {
     top: auto;
     right: -9rem;
     bottom: -5rem;

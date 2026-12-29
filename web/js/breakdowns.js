@@ -1,18 +1,15 @@
 // Turns the Machines and Products of a Results Report into the text, bar lengths and shades to draw.
 // Lengths and shades go from 0 to 1 and are only for drawing. Every figure comes from the report.
 
-import { formatNumber } from "./numbers.js";
+import { averageOrNoData, formatDecimals, formatNumber } from "./numbers.js";
 
 // A real plant fits in this. A file with a different name in every record would freeze the browser.
 export const LONGEST_LIST = 100;
 
-// Always two decimals, so that the shares line up in the grid.
-const share = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 });
-
 const TEXT_BY_MEASURE = {
   defective_parts: formatNumber,
   good_parts: formatNumber,
-  share_percentage: (value) => `${share.format(value)}%`,
+  share_percentage: (value) => `${formatDecimals(value)}%`,
 };
 
 export function explainLimit({ machines, products }) {
@@ -35,6 +32,21 @@ export function readOutputs(outputs) {
     defectiveParts: formatNumber(output.defective_parts),
     goodLength: proportion(output.good_parts, largest),
     defectiveLength: proportion(output.defective_parts, largest),
+  }));
+}
+
+// In the same order as the Machines. The shades go from the shortest average to the longest, not from
+// zero, because the averages of a plant are often so close that they would all look the same.
+export function readCycleTimes(machines) {
+  const averages = Object.values(machines)
+    .slice(0, LONGEST_LIST)
+    .map((machine) => machine.average_cycle_time);
+  const known = averages.filter((average) => average !== null);
+  const shortest = Math.min(...known);
+  const longest = Math.max(...known);
+  return averages.map((average) => ({
+    text: averageOrNoData(average, formatDecimals),
+    shade: average === null ? 0 : proportion(average - shortest, longest - shortest),
   }));
 }
 
