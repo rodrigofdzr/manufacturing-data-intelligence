@@ -12,7 +12,7 @@ The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `M
 | Value objects | `CycleEvent`, `InvalidRow`, `FieldError`, `ValidationRules` and `BatchMetadata` can't be changed after they are created. |
 | Aggregate root | `Machine`. A `ProductOutput` belongs to one Machine and is only updated through it. |
 | Rules inside the model | A `CycleEvent` knows if it made a Good Part or a Defective Part. A `Machine` adds up its own Products. |
-| Repository | `SnapshotStore` saves and finds whole Plant Snapshots. |
+| Repository | `SnapshotStore` saves and finds whole Plant Snapshots, and lists where they come from. |
 | Independent domain | The core knows nothing about the API, the database or the web page. |
 
 ## The classes

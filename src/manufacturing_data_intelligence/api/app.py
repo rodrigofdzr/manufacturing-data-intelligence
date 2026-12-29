@@ -6,7 +6,11 @@ from anyio import CapacityLimiter
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from manufacturing_data_intelligence.api.documentation import add_documentation_page
+from manufacturing_data_intelligence.api.documentation import (
+    DocumentedApi,
+    add_documentation_page,
+    describe_sections,
+)
 from manufacturing_data_intelligence.api.errors import register_error_handlers
 from manufacturing_data_intelligence.api.routers import analyses, health, uploads
 from manufacturing_data_intelligence.api.settings import Settings
@@ -21,10 +25,11 @@ MAX_LOOKUPS_AT_ONCE = 2
 def create_app(settings: Settings | None = None, store: SnapshotStore | None = None) -> FastAPI:
     """Build the app. Uvicorn passes nothing, so the settings then come from the environment."""
     settings = settings or Settings()
-    app = FastAPI(
+    app = DocumentedApi(
         title="Manufacturing Data Intelligence",
         description="Turns raw production-line records into trustworthy production figures.",
         version=version("manufacturing-data-intelligence"),
+        openapi_tags=describe_sections(),
         # Scalar replaces the built-in documentation pages.
         docs_url=None,
         redoc_url=None,

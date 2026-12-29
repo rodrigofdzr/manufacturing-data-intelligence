@@ -61,6 +61,17 @@ def test_new_id_is_a_random_uuid_with_dashes(client: TestClient) -> None:
     assert re.fullmatch(random_uuid, created["analysis_id"])
 
 
+def test_analyses_can_be_listed_by_id(client: TestClient) -> None:
+    created = client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)}).json()
+
+    listed = client.get(ANALYSES)
+
+    assert listed.status_code == 200
+    # The sample is always there, and comes first.
+    assert list(listed.json()) == ["sample", created["analysis_id"]]
+    assert listed.json()[created["analysis_id"]] == created["report"]["metadata"]
+
+
 def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> None:
     created = client.post(ANALYSES, files={"file": ("sample_data.csv", SAMPLE_FILE.read_bytes())})
     analysis_id = created.json()["analysis_id"]
@@ -69,7 +80,6 @@ def test_every_figure_can_be_looked_up_with_the_new_id(client: TestClient) -> No
     assert metadata == created.json()["snapshot"]["metadata"]
     # The same file as the built-in sample, so everything but the time must match it.
     for address in (
-        "metrics/{id}",
         "parts/{id}",
         "audit/summary/{id}",
         "audit/invalid-rows/{id}",
@@ -297,15 +307,6 @@ def test_large_upload_is_refused_without_reading_all_of_it(
     assert megabytes_read <= most_megabytes_read
 
 
-def test_analyses_cannot_be_listed(client: TestClient) -> None:
-    client.post(ANALYSES, files={"file": ("production.csv", SMALL_FILE)})
-
-    response = client.get(ANALYSES)
-
-    assert response.status_code == 405
-    assert response.json() == {"code": "method_not_allowed", "message": "Method Not Allowed"}
-
-
 def test_page_may_upload_and_read_the_new_address() -> None:
     client = TestClient(create_app(Settings(allowed_origins=["https://page.example"])))
     page = {"Origin": "https://page.example"}
@@ -328,6 +329,9 @@ class BrokenStore:
         raise StorageUnavailableError
 
     def find(self, analysis_id: UUID) -> PlantSnapshot | None:
+        raise StorageUnavailableError
+
+    def list_all(self) -> dict[UUID, BatchMetadata]:
         raise StorageUnavailableError
 
     def delete_created_before(self, moment: datetime) -> None:
@@ -413,6 +417,15 @@ def test_id_can_be_written_in_any_common_way(saved_id: str) -> None:
         response = client.get(f"{API}/metadata/{written}")
         assert response.status_code == 200, written
         assert response.json()["source_file"] == "a.csv"
+
+
+def test_list_says_when_storage_is_unavailable() -> None:
+    client = TestClient(create_app(Settings(allowed_origins=[]), BrokenStore()))
+
+    response = client.get(ANALYSES)
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "storage_unavailable"
 
 
 class SlowStore(InMemorySnapshotStore):

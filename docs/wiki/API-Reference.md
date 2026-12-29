@@ -8,26 +8,52 @@ The online API stops when nobody uses it, so the first request can take longer.
 
 `{analysis_id}` is the ID of an uploaded Analysis, or `sample` for the built-in one.
 
+They are in the same four sections as in the interactive documentation.
+
+### Summary
+
 | Method | Endpoint | What it does |
 | --- | --- | --- |
+| `GET` | `/api/v1/analyses` | The IDs of all Analyses, each with its metadata; `sample` comes first, then the newest |
 | `POST` | `/api/v1/analyses` | Uploads a file and returns its ID, Plant Snapshot and Results Report |
 | `GET` | `/api/v1/analyses/{analysis_id}` | The whole Results Report |
 | `GET` | `/api/v1/summary/{analysis_id}` | A shorter version of the report: only its `metadata`, `metrics` and `parts` |
 | `GET` | `/api/v1/metadata/{analysis_id}` | The source file's name, when it was analyzed and the version of the format |
-| `GET` | `/api/v1/metrics/{analysis_id}` | The five metrics of the whole plant |
 | `GET` | `/api/v1/parts/{analysis_id}` | Total, Good and Defective Parts |
+
+### Data quality
+
+| Method | Endpoint | What it does |
+| --- | --- | --- |
 | `GET` | `/api/v1/audit/summary/{analysis_id}` | Valid and invalid records, errors by type and the Error Rate |
 | `GET` | `/api/v1/audit/invalid-rows/{analysis_id}` | The Invalid Rows, in pages |
+
+### Machines
+
+| Method | Endpoint | What it does |
+| --- | --- | --- |
 | `GET` | `/api/v1/machines/{analysis_id}` | Every Machine, without its Products |
 | `GET` | `/api/v1/machines/{analysis_id}/{machine_id}` | One Machine, with its Products |
 | `GET` | `/api/v1/machines/{analysis_id}/{machine_id}/products` | Only the Products of that Machine |
 | `GET` | `/api/v1/machines/{analysis_id}/{machine_id}/products/{product_id}` | One Product on that Machine |
+
+### Products
+
+| Method | Endpoint | What it does |
+| --- | --- | --- |
 | `GET` | `/api/v1/products/{analysis_id}` | Every Product, without its Machines |
 | `GET` | `/api/v1/products/{analysis_id}/{product_id}` | One Product, with its Machines |
 | `GET` | `/api/v1/products/{analysis_id}/{product_id}/machines` | Only the Machines that made that Product |
+
+### About the API itself
+
+| Method | Endpoint | What it does |
+| --- | --- | --- |
 | `GET` | `/health` | Whether the API is running |
 | `GET` | `/docs` | The interactive documentation |
 | `GET` | `/openapi.json` | The OpenAPI 3.1 specification, for tools such as Postman |
+
+## Details
 
 ### IDs of Analyses
 
@@ -35,7 +61,25 @@ A new Analysis gets a random UUID (version 4), such as `3f1c0a9b-e27d-4856-a1d2-
 
 Any other ID, except `sample`, is malformed. It returns a 422 with the code `invalid_request`. A UUID that belongs to no Analysis returns a 404.
 
-### Machines and Products
+`GET /api/v1/analyses` lists every Analysis under its ID. Without any uploads, only the sample is there:
+
+```sh
+curl http://127.0.0.1:8000/api/v1/analyses
+```
+
+```json
+{
+  "sample": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-28T05:53:40+00:00",
+    "source_file": "sample_data.csv"
+  }
+}
+```
+
+The list needs the database, so it returns a 503 when the database can't be reached.
+
+### Breakdowns by Machine and Product
 
 Lists of Machines or Products are objects with the IDs as keys, not arrays. This is one Product on one Machine:
 
@@ -68,7 +112,7 @@ A few IDs can't be read at every address, because the API can't tell a slash in 
 
 For example, Machine `A/products/B` is read as Product `B` on Machine `A`. The answer is then usually a 404, but it can also be about another Machine or Product, if there is one with that ID. The records are still valid, and their figures are in the lists of all Machines and Products and in the whole Results Report.
 
-### Invalid Rows
+### Pages of Invalid Rows
 
 `/api/v1/audit/invalid-rows/{analysis_id}` accepts these parameters:
 
@@ -129,7 +173,7 @@ The report already has the figures, so a second request isn't needed. To read th
 curl https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/api/v1/analyses/sample
 ```
 
-Keep the ID. Analyses can't be listed, and anyone who has the ID can read them. An Analysis older than seven days is deleted when a new one is created.
+If you lose the ID, look it up in the list of all Analyses. Anyone can use that list and read the results, so don't upload confidential files. An Analysis older than seven days is deleted when a new one is created.
 
 ## Limits for an upload
 

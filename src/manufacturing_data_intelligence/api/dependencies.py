@@ -13,7 +13,7 @@ from manufacturing_data_intelligence.api.errors import ApiError
 from manufacturing_data_intelligence.api.sample import SAMPLE_ID, SAMPLE_SNAPSHOT
 from manufacturing_data_intelligence.api.settings import Settings
 from manufacturing_data_intelligence.api.storage import SnapshotStore
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 
 # `async`, so that `/health` doesn't need a worker thread.
@@ -51,9 +51,12 @@ def _explain_malformed_id(value: Any, validate: ValidatorFunctionWrapHandler) ->
 AnalysisId = Annotated[Literal["sample"] | UUID, WrapValidator(_explain_malformed_id)]
 
 
+LookupThreads = Annotated[CapacityLimiter, Depends(get_lookup_threads)]
+
+
 async def find_snapshot(
     store: Store,
-    lookup_threads: Annotated[CapacityLimiter, Depends(get_lookup_threads)],
+    lookup_threads: LookupThreads,
     analysis_id: Annotated[
         AnalysisId,
         Path(
@@ -77,3 +80,11 @@ async def find_snapshot(
 
 
 RequestedSnapshot = Annotated[PlantSnapshot, Depends(find_snapshot)]
+
+
+async def list_analyses(store: Store, lookup_threads: LookupThreads) -> dict[UUID, BatchMetadata]:
+    """List the saved Analyses. This can take as long as a lookup, so it uses the same threads."""
+    return await to_thread.run_sync(store.list_all, limiter=lookup_threads)
+
+
+SavedAnalyses = Annotated[dict[UUID, BatchMetadata], Depends(list_analyses)]

@@ -13,17 +13,23 @@
 
 ```mermaid
 flowchart LR
-    check["check<br/>style, types, Python tests"] --> image
-    sql["sql-tests<br/>real SQL Server"] --> image
-    page["page-tests<br/>Node.js"] --> image
-    image["api-image<br/>build and try the image"] --> deploy["deploy-api<br/>update Azure"]
-    deploy --> publish["publish-page<br/>GitHub Pages"]
+    subgraph CI["CI: ci.yml"]
+        check["check<br/>style, types, Python tests"] --> image
+        sql["sql-tests<br/>real SQL Server"] --> image
+        page["page-tests<br/>Node.js"] --> image
+        image["api-image<br/>build and try the image"]
+    end
+    subgraph CD["CD: cd.yml, only on main"]
+        push["push-image<br/>Container Registry"] --> deploy["deploy-api<br/>update Azure"]
+        deploy --> publish["publish-page<br/>GitHub Pages"]
+    end
+    image --> push
 ```
 
-The names are the jobs in [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml).
+Two workflows share the work. [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml) checks a change, and [`cd.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/cd.yml) releases it. The names are their jobs.
 
-1. A pull request runs the first four jobs. It builds the API image and checks that it answers, but publishes nothing.
-2. A merge into `main` runs them again, and also stores the image in the Container Registry.
+1. A pull request runs only `ci.yml`. It builds the API image and checks that it answers, but publishes nothing.
+2. A merge into `main` runs `cd.yml`, which starts with all the jobs of `ci.yml`. Then `push-image` stores the image that was just tried in the Container Registry.
 3. `deploy-api` updates the app on Azure. It then waits up to three minutes until `/health` reports the new `commit`, because the old version can still answer while the new one starts.
 4. `publish-page` runs last, because a new page may need something that only the new API answers.
 

@@ -116,11 +116,11 @@ def test_metadata_says_where_the_sample_figures_come_from(client: TestClient) ->
     assert datetime.fromisoformat(metadata["generated_at"]).tzinfo is not None
 
 
-def test_metrics_have_the_expected_sample_figures(client: TestClient) -> None:
-    response = client.get("/api/v1/metrics/sample")
+def test_summary_has_the_expected_sample_metrics(client: TestClient) -> None:
+    response = client.get("/api/v1/summary/sample")
 
     assert response.status_code == 200
-    metrics = response.json()
+    metrics = response.json()["metrics"]
     assert metrics["total_records"] == 2500
     assert metrics["average_cycle_time"] == 60.67
     assert metrics["total_defects"] == 382
@@ -530,11 +530,58 @@ def test_documented_examples_are_what_the_api_really_answers(client: TestClient)
         assert response.json() == read["responses"]["200"]["content"]["application/json"]["example"]
 
 
+def test_documentation_has_a_section_for_each_kind_of_endpoint(client: TestClient) -> None:
+    document = client.get("/openapi.json").json()
+
+    sections: dict[str, list[str]] = {section["name"]: [] for section in document["tags"]}
+    for path, operations in document["paths"].items():
+        for method, operation in operations.items():
+            [section] = operation["tags"]
+            sections[section].append(f"{method.upper()} {path.removeprefix('/api/v1')}")
+
+    # As lists of pairs, because the page shows the sections and their endpoints in this order.
+    assert list(sections.items()) == [
+        (
+            "Summary",
+            [
+                "GET /analyses",
+                "POST /analyses",
+                "GET /analyses/{analysis_id}",
+                "GET /summary/{analysis_id}",
+                "GET /metadata/{analysis_id}",
+                "GET /parts/{analysis_id}",
+            ],
+        ),
+        (
+            "Data quality",
+            ["GET /audit/summary/{analysis_id}", "GET /audit/invalid-rows/{analysis_id}"],
+        ),
+        (
+            "Machines",
+            [
+                "GET /machines/{analysis_id}",
+                "GET /machines/{analysis_id}/{machine_id}",
+                "GET /machines/{analysis_id}/{machine_id}/products",
+                "GET /machines/{analysis_id}/{machine_id}/products/{product_id}",
+            ],
+        ),
+        (
+            "Products",
+            [
+                "GET /products/{analysis_id}",
+                "GET /products/{analysis_id}/{product_id}",
+                "GET /products/{analysis_id}/{product_id}/machines",
+            ],
+        ),
+    ]
+    assert all(section["description"] for section in document["tags"])
+
+
 def test_every_figure_documents_the_shared_error_format(client: TestClient) -> None:
     document = client.get("/openapi.json").json()
 
     for path, operations in document["paths"].items():
-        if not path.startswith("/api/v1/") or "get" not in operations:
+        if "{analysis_id}" not in path:
             continue
         for status in ("404", "422", "503"):
             content = operations["get"]["responses"][status]["content"]["application/json"]

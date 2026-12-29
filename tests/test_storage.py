@@ -17,7 +17,7 @@ from manufacturing_data_intelligence.api.storage import (
     keep_analysis,
 )
 from manufacturing_data_intelligence.core.ingestion import analyze_file
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
 FIRST = UUID("3f1c0a9b-e27d-4856-a1d2-9c40e85b7f63")
@@ -55,6 +55,19 @@ def test_unknown_id_is_not_found(store: SnapshotStore) -> None:
     store.save(FIRST, snapshot_of("first.csv"), created_at=NOW)
 
     assert store.find(OTHER) is None
+
+
+def test_analyses_are_listed_with_the_newest_first(store: SnapshotStore) -> None:
+    assert store.list_all() == {}
+    store.save(FIRST, snapshot_of("old.csv"), created_at=NOW - timedelta(hours=1))
+    store.save(SECOND, snapshot_of("🏭.csv"), created_at=NOW)
+
+    listed = store.list_all()
+
+    assert list(listed.items()) == [
+        (SECOND, BatchMetadata("🏭.csv", NOW)),
+        (FIRST, BatchMetadata("old.csv", NOW - timedelta(hours=1))),
+    ]
 
 
 @pytest.mark.parametrize(

@@ -16,7 +16,7 @@ import mssql_python
 from pydantic import SecretStr
 
 from manufacturing_data_intelligence.api.storage import StorageUnavailableError
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 # The free database pauses when nobody uses it. The first attempt to connect wakes it up but fails,
 # and it is usually ready within a minute. These are 7 attempts with 6 waits of 10 seconds. The
@@ -69,6 +69,19 @@ class SqlSnapshotStore:
             )
             row = cursor.fetchone()
         return None if row is None else PlantSnapshot.from_dict(json.loads(row[0]))
+
+    def list_all(self) -> dict[UUID, BatchMetadata]:
+        with self._database() as cursor:
+            # These columns repeat what the snapshots say, so the large snapshots aren't read.
+            cursor.execute(
+                "SELECT id, source_file, created_at, schema_version FROM dbo.analysis_snapshots"
+                " ORDER BY created_at DESC"
+            )
+            rows = cursor.fetchall()
+        return {
+            analysis_id: BatchMetadata(source_file, created_at, schema_version)
+            for analysis_id, source_file, created_at, schema_version in rows
+        }
 
     def delete_created_before(self, moment: datetime) -> None:
         with self._database() as cursor:

@@ -1,9 +1,9 @@
+# Checks a change and publishes nothing. cd.yml runs the same checks before it releases anything.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -80,50 +80,13 @@ jobs:
           node-version: "24"
       - run: node --test tests/web/*.test.js
 
-  publish-page:
-    name: Publish the page
-    # Only main is published, and only after every check passes.
-    if: github.event_name == 'push'
-    # After the API, because a new page may need something that only the new API answers.
-    needs: [check, sql-tests, page-tests, deploy-api]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    # Let a deployment that has started finish before the next one begins.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: sh scripts/build_site.sh
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
   api-image:
     name: API image
     needs: [check, sql-tests, page-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
     env:
       IMAGE: ghcr.io/rodrigofdzr/mdi-api:${{ github.sha }}
-    outputs:
-      # The digest names exactly this image. A tag could be moved to another one.
-      image: ${{ steps.push.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,46 +98,11 @@ jobs:
         run: |
           docker run --detach --name api --publish 8000:8000 "$IMAGE"
           sh scripts/check_api.sh http://127.0.0.1:8000 "$GITHUB_SHA" || { docker logs api; exit 1; }
-      # Pull requests stop here.
-      - name: Push the image
-        id: push
-        if: github.event_name == 'push'
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
-          echo "image=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")" >> "$GITHUB_OUTPUT"
-
-  deploy-api:
-    name: Update the API
-    if: github.event_name == 'push'
-    needs: api-image
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # Signs in to Azure without a stored password.
-      id-token: write
-    # Azure only trusts jobs of this repository that use this environment.
-    environment:
-      name: production
-      url: https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs
-    concurrency:
-      group: production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Handed over to cd.yml, so that it publishes exactly the image that was tried here.
+      - run: docker save --output api-image.tar "$IMAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          persist-credentials: false
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      # Without `--output none`, the app's settings would end up in this public log.
-      - run: az containerapp update -g rg-mdi -n ca-mdi-api --image "$IMAGE" --output none
-        env:
-          IMAGE: ${{ needs.api-image.outputs.image }}
-      - name: Check that the new version answers
-        run: sh scripts/check_api.sh https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io "$GITHUB_SHA"
+          name: api-image
+          path: api-image.tar
+          if-no-files-found: error
+          retention-days: 1
