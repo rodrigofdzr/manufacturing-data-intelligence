@@ -369,7 +369,7 @@ def _metrics(snapshot: PlantSnapshot) -> list[dict[str, Any]]:
             "id": "product-share",
             "name": "Share of each product on a machine",
             "required": False,
-            "result": f"{len(machines)} machines × {len(products)} products",
+            "result": f"{len(machines)} machines, {len(products)} products each",
             "summary": "How much of a machine's Good Parts each product is. "
             "A line adds up to 100%, apart from rounding.",
             "reads": ["ProductOutput.good_parts"],
