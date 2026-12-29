@@ -11,13 +11,14 @@
     <title>Manufacturing Data Intelligence</title>
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <script src="js/theme.js"></script>
     <script type="module" src="js/page.js"></script>
   </head>
   <body>
     <main>
       <section class="intro">
-        <!-- A part scribed on marking blue, the dye used to lay out and check metal parts. -->
-        <svg class="scribed-part" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <!-- A technical drawing of a machined part. -->
+        <svg class="part-drawing" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
           <path d="M200 4V396M4 200H396M60 60 340 340M340 60 60 340" />
           <circle cx="200" cy="200" r="176" />
           <circle cx="200" cy="200" r="168" />
@@ -35,7 +36,14 @@
         </svg>
 
         <div class="column">
-          <p class="site-name">Manufacturing Data Intelligence</p>
+          <div class="top">
+            <p class="site-name">Manufacturing Data Intelligence</p>
+            <div class="top-links">
+              <a class="api-documentation">API</a>
+              <a href="https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki">Wiki</a>
+              <button type="button" id="switch-theme" class="theme-button" hidden></button>
+            </div>
+          </div>
           <h1>Every record is checked before it counts</h1>
           <p class="lead">
             Production files often have missing values, impossible numbers and duplicates.
@@ -122,7 +130,7 @@
 
           <div class="block outputs">
             <section aria-labelledby="machines-title">
-              <h3 id="machines-title">Parts by machine</h3>
+              <h3 id="machines-title">Machines</h3>
               <div class="scroll-area" role="group" aria-labelledby="machines-title">
                 <table class="outputs-table" aria-labelledby="machines-title">
                   <thead>
@@ -130,11 +138,13 @@
                       <th scope="col">Machine</th>
                       <th scope="col"><span class="swatch good"></span>Good parts</th>
                       <th scope="col"><span class="swatch defective"></span>Defective parts</th>
+                      <th scope="col">Average cycle time</th>
                     </tr>
                   </thead>
                   <tbody id="machines"></tbody>
                 </table>
               </div>
+              <p class="meaning table-note">Stronger shading means a longer cycle.</p>
             </section>
 
             <section aria-labelledby="products-title">
@@ -239,7 +249,7 @@
           </li>
         </ol>
         <p class="links">
-          <a id="api-documentation">Read the API documentation</a>
+          <a class="api-documentation">Read the API documentation</a>
           <a href="https://github.com/rodrigofdzr/manufacturing-data-intelligence">See the code and documentation on GitHub</a>
         </p>
       </section>

@@ -1,6 +1,6 @@
 // Turns a Results Report into the text the page shows. Every figure comes from the report as it is.
 
-import { formatNumber } from "./numbers.js";
+import { averageOrNoData, formatNumber } from "./numbers.js";
 
 const dateAndTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -21,9 +21,4 @@ export function readFigures(report) {
     productionCount: formatNumber(parts.good_parts),
     defectiveParts: formatNumber(parts.defective_parts),
   };
-}
-
-// With no cycles to average, the report has null, which would otherwise be shown as 0.
-function averageOrNoData(average) {
-  return average === null ? "No data" : formatNumber(average);
 }
