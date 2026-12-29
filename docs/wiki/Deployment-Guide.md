@@ -22,6 +22,7 @@ flowchart LR
     subgraph CD["CD: cd.yml, only on main"]
         push["push-image<br/>Container Registry"] --> deploy["deploy-api<br/>update Azure"]
         deploy --> publish["publish-page<br/>GitHub Pages"]
+        deploy --> wiki["publish-wiki<br/>this wiki"]
     end
     image --> push
 ```
@@ -31,9 +32,9 @@ Two workflows share the work. [`ci.yml`](https://github.com/rodrigofdzr/manufact
 1. A pull request runs only `ci.yml`. It builds the API image and checks that it answers, but publishes nothing.
 2. A merge into `main` runs `cd.yml`, which starts with all the jobs of `ci.yml`. Then `push-image` stores the image that was just tried in the Container Registry.
 3. `deploy-api` updates the app on Azure. It then waits up to three minutes until `/health` reports the new `commit`, because the old version can still answer while the new one starts.
-4. `publish-page` runs last, because a new page may need something that only the new API answers.
+4. `publish-page` and `publish-wiki` run last. A new page may need something that only the new API answers, and the wiki describes that API.
 
-If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running and the page isn't published.
+If a check fails, nothing is published. If a new version of the API doesn't start, the old one keeps running, and neither the page nor the wiki is published.
 
 ## No stored passwords
 
@@ -88,15 +89,6 @@ The sample on the page needs neither of them, so it is always available.
 
 ## Update this wiki
 
-These pages are edited in the repository, in [`docs/wiki/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/tree/main/docs/wiki), and then copied here. Run this from the project folder:
-
-```sh
-git clone https://github.com/rodrigofdzr/manufacturing-data-intelligence.wiki.git ../mdi-wiki
-cp -R docs/wiki/. ../mdi-wiki/
-cd ../mdi-wiki
-git add -A
-git commit -m "Update the wiki from docs/wiki"
-git push
-```
+These pages are edited in the repository, in [`docs/wiki/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/tree/main/docs/wiki). Every release copies them here, so an edit made directly in the wiki is lost with the next release.
 
 Links between pages use full addresses, so that they work both here and in the repository.

@@ -40,7 +40,7 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
 | Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
-| Pipeline | [`.github/workflows/`](.github/workflows/) | `ci.yml` runs every check on each pull request. `cd.yml` runs them again on `main`, then updates the API and publishes the page. |
+| Pipeline | [`.github/workflows/`](.github/workflows/) | `ci.yml` runs every check on each pull request. `cd.yml` runs them again on `main`, then updates the API and publishes the page and the wiki. |
 
 Three choices shape the figures:
 
@@ -80,7 +80,7 @@ The project is an installable Python package, so some files of the assessment's 
 | [uv](https://docs.astral.sh/uv/) | Installing Python and the packages, at the exact versions in `uv.lock` |
 | [pytest](https://docs.pytest.org/), [Ruff](https://docs.astral.sh/ruff/) and [mypy](https://mypy.readthedocs.io/) | Tests, code style and type checks |
 | [Node.js](https://nodejs.org/) | Running the page's tests; the page itself doesn't need it |
-| [GitHub Actions](https://docs.github.com/en/actions) and [GitHub Pages](https://docs.github.com/en/pages) | Running the checks, updating the API and hosting the page |
+| [GitHub Actions](https://docs.github.com/en/actions) and [GitHub Pages](https://docs.github.com/en/pages) | Running the checks, updating the API and the wiki, and hosting the page |
 
 ## 4. Installation instructions
 
@@ -135,6 +135,8 @@ If the whole file can't be used, for example because a column is missing, the co
 ### Open the web page
 
 The page is at <https://rodrigofdzr.github.io/manufacturing-data-intelligence/>. Choose **Try sample data**, or upload a CSV or JSON file. The first upload can take about a minute, because the API and its database stop when nobody uses them.
+
+The page shows the main figures, the parts by Machine and by Product, the Average Cycle Time of each Machine, a grid of Machines and Products, and every Invalid Row. The links to the API documentation and to the wiki are at the top, next to the button that switches between the light and the dark theme.
 
 To open the page from your own copy, build the site folder and serve it:
 
@@ -197,16 +199,16 @@ These are the figures for [`data/sample_data.csv`](data/sample_data.csv). They a
 
 Downtime records have a cycle time of 0.0 in the sample, so counting them would lower the average to 57.90. The wiki explains [each choice that changes a metric](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/Domain-Model#choices-that-change-a-metric).
 
-| Machine | Production Count |
-| --- | --- |
-| MC-001 | 259 |
-| MC-002 | 271 |
-| MC-003 | 262 |
-| MC-004 | 265 |
-| MC-005 | 266 |
-| MC-006 | 257 |
-| MC-007 | 279 |
-| MC-008 | 277 |
+| Machine | Production Count | Average Cycle Time |
+| --- | --- | --- |
+| MC-001 | 259 | 51.87 |
+| MC-002 | 271 | 54.28 |
+| MC-003 | 262 | 57.09 |
+| MC-004 | 265 | 58.89 |
+| MC-005 | 266 | 61.58 |
+| MC-006 | 257 | 64.63 |
+| MC-007 | 279 | 67.12 |
+| MC-008 | 277 | 69.32 |
 
 ### Other figures
 
@@ -253,7 +255,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-Of the API tests, 33 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+Of the API tests, 31 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
 
 ```sh
 docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest
@@ -267,7 +269,7 @@ Run the page's tests, which need [Node.js](https://nodejs.org/) 22 or later:
 node --test tests/web/*.test.js
 ```
 
-GitHub Actions runs all of these on every pull request and on every change to `main`, and checks that the API's container image starts and answers. The page and the API are only updated if everything passes.
+GitHub Actions runs all of these on every pull request and on every change to `main`, and checks that the API's container image starts and answers. The API, the page and the wiki are only updated if everything passes.
 
 **Not tested:**
 
