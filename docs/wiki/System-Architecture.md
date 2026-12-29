@@ -10,10 +10,10 @@ Who uses the system, and what is around it.
 
 A container in C4 is a part that runs or stores data on its own. It is not necessarily a Docker container.
 
-![Containers: the command line, the web page, the API, the result files and the database.](images/containers.svg)
+![Containers: the command line, the API, the web page, the result files and the database.](images/containers.svg)
 
 - **Command line.** Analyzes one file on your computer and saves two result files. It needs no network.
-- **Web page.** Static files on GitHub Pages. The sample results are published with it, so the sample works even when the API is asleep.
+- **Web page.** Explains how the project works. It is static files on GitHub Pages, built from the source code, the sample and the diagrams of this wiki, so it doesn't need the API.
 - **API.** Analyzes uploads and answers with their figures. It keeps nothing between requests, so any copy of it can answer any request.
 - **Database.** Keeps each uploaded Analysis as one row.
 
@@ -32,7 +32,7 @@ The core works in two steps:
 
 ## What happens when a file is uploaded
 
-![Sequence: the page uploads a file, the API analyzes it, saves the snapshot and answers with the figures, and the page shows them.](images/upload-sequence.svg)
+![Sequence: the API's documentation page uploads a file, the API analyzes it, saves the snapshot and answers with the figures, and the documentation page shows them.](images/upload-sequence.svg)
 
 - Old Analyses are deleted before the new one is saved. If that fails, nothing is saved, so nobody gets an ID that doesn't work.
 - Uploads are analyzed one at a time in each copy of the API, because one large file can use most of its memory. Other requests are still answered.

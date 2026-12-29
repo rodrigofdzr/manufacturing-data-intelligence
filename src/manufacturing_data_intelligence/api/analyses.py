@@ -58,7 +58,7 @@ from manufacturing_data_intelligence.core.validation import DataErrorCode, Inval
 
 # The built-in sample Analysis works without a file or a database.
 SAMPLE_ID: Final = "sample"
-# The project's own saved results, so that the API and the web page show the same sample.
+# The project's own saved results, so that the API and the published files show the same sample.
 SAMPLE_FILE = pathlib.Path(__file__).parents[3] / "output" / "snapshot.json"
 
 # Loaded once at startup, so a missing file is noticed there and not on a request.

@@ -8,10 +8,11 @@
 
 Reads a CSV or JSON file of production records, checks every record, and reports production figures from the valid ones only. Each record it leaves out is listed with all the reasons.
 
-You can use it in three ways:
+**[See how it works](https://rodrigofdzr.github.io/manufacturing-data-intelligence/)**: a page that follows rows of the sample through the code, step by step.
 
-- **[Web page](https://rodrigofdzr.github.io/manufacturing-data-intelligence/):** explore the sample or upload your own file, without installing anything.
-- **[API](https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs):** upload files and read their figures from other programs.
+You can use it in two ways:
+
+- **[API](https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs):** upload files and read their figures, from the interactive documentation or from other programs.
 - **Command:** analyze files on your own computer.
 
 The [wiki](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki) explains the architecture, the domain model and the API in more detail.
@@ -33,7 +34,7 @@ This project does that work the same way every time. It answers two questions:
 
 This is the container diagram of the [C4 model](https://c4model.com/), a standard way to draw software architecture. It shows the parts that run or store data on their own.
 
-![The analyst uses the command line or the web page. The web page and other programs use the API, which keeps analyses in Azure SQL Database. The sample result files are published with the page.](docs/wiki/images/containers.svg)
+![The analyst uses the command line, or uploads files in the API's interactive documentation. Other programs use the API too. The API keeps analyses in Azure SQL Database. The web page explains the project.](docs/wiki/images/containers.svg)
 
 The other levels are in the wiki's [System Architecture](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/System-Architecture) guide.
 
@@ -45,7 +46,7 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | Command | [`cli.py`](src/manufacturing_data_intelligence/cli.py) | Runs the core on one file, prints the main figures and saves both result files. |
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
-| Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
+| Web page | [`web/`](web/) | Explains how the project works. [`build_page.py`](scripts/build_page.py) builds it from the code, the sample and the diagrams. |
 | Pipeline | [`.github/workflows/`](.github/workflows/) | `ci.yml` runs every check on each pull request. `cd.yml` runs them again on `main`, then updates the API and publishes the page and the wiki. |
 
 Three choices shape the figures:
@@ -82,7 +83,8 @@ The project is an installable Python package, so some files of the assessment's 
 | [Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/) and [mssql-python](https://github.com/microsoft/mssql-python) | Keeping uploaded Analyses, and the driver that connects to it |
 | [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/), [Docker](https://www.docker.com/) and [Bicep](https://learn.microsoft.com/azure/azure-resource-manager/bicep/) | Running the API online, packaging it, and describing its infrastructure |
 | [Scalar](https://scalar.com/) | The API's interactive documentation |
-| HTML, CSS and JavaScript | The web page, with no framework and no build tools |
+| HTML, CSS and JavaScript | The web page, with no framework |
+| [Jinja](https://jinja.palletsprojects.com/) and [Pygments](https://pygments.org/) | Building the web page, and coloring the code on it |
 | [uv](https://docs.astral.sh/uv/) | Installing Python and the packages, at the exact versions in `uv.lock` |
 | [pytest](https://docs.pytest.org/), [Ruff](https://docs.astral.sh/ruff/) and [mypy](https://mypy.readthedocs.io/) | Tests, code style and type checks |
 | [Node.js](https://nodejs.org/) | Running the page's tests; the page itself doesn't need it |
@@ -138,25 +140,21 @@ A JSON file must be an array of objects with the same names. A record with the s
 
 If the whole file can't be used, for example because a column is missing, the command prints one error, writes nothing and ends with exit code 1.
 
-### Open the web page
+### Build the web page
 
-The page is at <https://rodrigofdzr.github.io/manufacturing-data-intelligence/>. Choose **Try sample data**, or upload a CSV or JSON file. The first upload can take about a minute, because the API and its database stop when nobody uses them.
-
-The page shows the main figures, the parts by Machine and by Product, the Average Cycle Time of each Machine, a grid of Machines and Products, and every Invalid Row. The links to the API documentation and to the wiki are at the top, next to the button that switches between the light and the dark theme.
-
-To open the page from your own copy, build the site folder and serve it:
+The page is at <https://rodrigofdzr.github.io/manufacturing-data-intelligence/>. To build it from your own copy and open it:
 
 ```sh
-sh scripts/build_site.sh
+uv run python scripts/build_page.py
 uv run python -m http.server 8080 --bind 127.0.0.1 --directory _site
 ```
 
-Go to <http://127.0.0.1:8080> and choose **Try sample data**. After changing the page or the sample results, run the first command again and reload.
+Go to <http://127.0.0.1:8080>. The script runs the core on the sample, copies the code it shows from `src/` and takes the diagrams from the wiki. After a change to any of them, run the first command again and reload. If the page shows code that no longer exists, the build stops with an error.
 
-To upload files from this copy, also start the API in a second terminal, and let the page call it:
+The memory figures on the page were measured with one million made-up records. To measure them on your computer, which takes about 15 seconds:
 
 ```sh
-ALLOWED_ORIGINS=http://127.0.0.1:8080 uv run uvicorn --factory manufacturing_data_intelligence.api.app:create_app
+uv run python scripts/measure_memory.py
 ```
 
 ### Use the API
@@ -240,15 +238,15 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 367 Python tests and 41 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 374 Python tests and 4 JavaScript tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
 | Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 156 | Each address gives the right answer, uploads can be listed and looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
+| API | 152 | Each address gives the right answer, uploads can be listed and looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
-| Page | 41 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, the chosen theme is kept, and no sample name is written into the page's code. |
+| Page | 15 | Its figures are the published ones, every record is drawn once, the rows it follows change the right counts, its links work, code that no longer exists stops the build, and the step buttons go to the right place. |
 
 The expected sample figures were calculated separately from the project's code. Another test checks that the saved files in `output/` are up to date.
 
@@ -269,7 +267,7 @@ export TEST_SQL_SERVER='Server=127.0.0.1,14333;UID=sa;PWD=Only-For-Tests-1;Encry
 uv run pytest
 ```
 
-Run the page's tests, which need [Node.js](https://nodejs.org/) 22 or later:
+Run the page's JavaScript tests, which need [Node.js](https://nodejs.org/) 22 or later:
 
 ```sh
 node --test tests/web/*.test.js
@@ -279,7 +277,7 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 
 **Not tested:**
 
-- The page in Safari or Firefox, on a real phone, or with a real screen reader. It was only opened in Chrome on a Mac, and no automatic test uses a browser.
+- The page in Safari or Firefox, on a real phone, or with a real screen reader. It was only opened in Chrome on a Mac, at computer and phone sizes, and no automatic test uses a browser.
 
 ## 8. Known limitations
 

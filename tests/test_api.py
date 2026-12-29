@@ -148,7 +148,7 @@ def test_summary_leaves_out_the_breakdowns_and_the_data_quality(client: TestClie
 def test_whole_report_is_exactly_the_saved_results_report(client: TestClient) -> None:
     response = client.get("/api/v1/analyses/sample")
 
-    # The page shows this file while the API is asleep, so the two must not differ in anything.
+    # Both have the same format, so the two must not differ in anything.
     # Comparing text also compares the order of the keys and how numbers and dates are written.
     saved = json.loads(SAVED_RESULTS.read_text(encoding="utf-8"))
     assert json.dumps(response.json()) == json.dumps(saved)

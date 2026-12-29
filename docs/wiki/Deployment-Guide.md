@@ -4,7 +4,7 @@
 
 | Part | Where | Details |
 | --- | --- | --- |
-| Web page | GitHub Pages | Static files, with the sample results |
+| Web page | GitHub Pages | Static files, built by `scripts/build_page.py` |
 | API | Azure Container Apps | 0 to 3 copies, each with 0.25 CPU and 0.5 GB of memory |
 | Database | Azure SQL Database, free tier | One table, `analysis_snapshots` |
 | API image | GitHub Container Registry | Runs as a user without administrator rights |
@@ -71,9 +71,9 @@ They are read from the environment or from a `.env` file.
 
 ## Waking up
 
-The API and the database both stop when nobody uses them, which saves money. The API starts with the next request. The database can take about a minute more, and the API waits for it. If it still doesn't answer, the API returns a 503, and the page asks the visitor to try again.
+The API and the database both stop when nobody uses them, which saves money. The API starts with the next request. The database can take about a minute more, and the API waits for it. If it still doesn't answer, the API returns a 503, and its `Retry-After` header says when to try again.
 
-The sample on the page needs neither of them, so it is always available.
+The web page needs neither of them, so it is always available. The built-in sample needs the API but not the database.
 
 ## Growing further
 

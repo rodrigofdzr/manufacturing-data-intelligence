@@ -265,7 +265,8 @@ button:hover { border-color: var(--machine); }
 .rows button { border-radius: 6px 0 0 6px; padding-right: 2.6rem; border: 0; background: var(--wall); clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%); position: relative; }
 .rows button::after { content: ""; position: absolute; right: 1.05rem; top: calc(50% - 0.25rem); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ground); }
 .rows button[aria-pressed="true"] { background: var(--tag); color: var(--tag-ink); }
-.rows button:focus-visible { outline-offset: -4px; outline-color: currentcolor; }
+/* The pointed end would cut an outline off. */
+.rows button:focus-visible { outline: none; text-decoration: underline 3px; text-underline-offset: 0.25em; }
 
 .controls { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0 0.5rem; }
 .controls p { margin: 0; color: var(--ink-soft); }

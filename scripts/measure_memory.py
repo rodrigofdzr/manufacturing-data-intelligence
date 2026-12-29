@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, BinaryIO
+from unittest.mock import patch
 
 from manufacturing_data_intelligence.core import ingestion
 from manufacturing_data_intelligence.core.readers import read_rows
@@ -77,9 +78,9 @@ def _analyze(way: str, source: Path) -> None:
             for _ in read_rows(file, source.name):
                 pass
         else:
-            if way == "all_loaded":
-                ingestion.read_rows = _load_all_rows  # type: ignore[assignment]
-            ingestion.analyze_file(file, source.name, datetime.now(UTC))
+            reader = _load_all_rows if way == "all_loaded" else read_rows
+            with patch.object(ingestion, "read_rows", reader):
+                ingestion.analyze_file(file, source.name, datetime.now(UTC))
     print(round(_peak_mb() - before))
 
 

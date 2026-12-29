@@ -10,7 +10,8 @@ The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `M
 | --- | --- |
 | One shared language | The [glossary](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/GLOSSARY.md) defines each word, and the code uses the same ones. |
 | Value objects | `CycleEvent`, `InvalidRow`, `FieldError`, `ValidationRules` and `BatchMetadata` can't be changed after they are created. |
-| Aggregate root | `Machine`. A `ProductOutput` belongs to one Machine and is only updated through it. |
+| Aggregate root | `PlantSnapshot`. Records are only added through it, and it is saved and found whole. |
+| Entities inside it | `Machine`, known by its ID, holds a `ProductOutput` for each Product it makes. |
 | Rules inside the model | A `CycleEvent` knows if it made a Good Part or a Defective Part. A `Machine` adds up its own Products. |
 | Repository | `SnapshotStore` saves and finds whole Plant Snapshots, and lists where they come from. |
 | Independent domain | The core knows nothing about the API, the database or the web page. |
@@ -20,8 +21,8 @@ The hierarchy mirrors the factory. A `PlantSnapshot` holds Machines, and each `M
 | Class | What it is |
 | --- | --- |
 | `CycleEvent` | One valid record. It can't be changed, and it is dropped after it is counted. |
-| `PlantSnapshot` | Everything that is saved about one source file. |
-| `Machine` | The aggregate root for production: it holds the counts for each Product it makes. |
+| `PlantSnapshot` | The aggregate root: everything that is saved about one source file. |
+| `Machine` | An entity inside the snapshot: it holds the counts for each Product it makes. |
 | `ProductOutput` | What one Machine made of one Product. |
 | `InvalidRow` | A record that was left out, with all its errors. |
 | `FieldError` | One reason why a record can't be trusted. |

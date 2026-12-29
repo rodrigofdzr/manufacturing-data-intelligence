@@ -2,6 +2,7 @@
   <h2>Parse, don't validate</h2>
   <p>A check that only answers yes or no throws away what it learned. The row is still a dictionary of text, and the next function has to trust it or check it again.</p>
   <p>This project parses instead. <code>parse_cycle_event</code> takes the untrusted row and returns one of two things: a <code>CycleEvent</code>, or the list of what is wrong. The type itself says that the row was checked.</p>
+  {{ show_code(code("core/validation.py", "parse_cycle_event")) }}
   <blockquote cite="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">
     <p>The difference between validation and parsing lies almost entirely in how information is preserved.</p>
     <footer>Alexis King, <a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Parse, don't validate</a></footer>
