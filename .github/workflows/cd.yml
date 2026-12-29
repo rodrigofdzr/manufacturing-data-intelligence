@@ -1,0 +1,101 @@
+# Releases what is on main: first the API, then the page. Nothing starts unless every check passes.
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  push-image:
+    name: Push the image
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/rodrigofdzr/mdi-api:${{ github.sha }}
+    outputs:
+      # The digest names exactly this image. A tag could be moved to another one.
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-image
+      - run: docker load --input api-image.tar
+      - name: Push the image
+        id: push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          echo "image=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")" >> "$GITHUB_OUTPUT"
+
+  deploy-api:
+    name: Update the API
+    needs: push-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Signs in to Azure without a stored password.
+      id-token: write
+    # Azure only trusts jobs of this repository that use this environment.
+    environment:
+      name: production
+      url: https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io/docs
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # Without `--output none`, the app's settings would end up in this public log.
+      - run: az containerapp update -g rg-mdi -n ca-mdi-api --image "$IMAGE" --output none
+        env:
+          IMAGE: ${{ needs.push-image.outputs.image }}
+      - name: Check that the new version answers
+        run: sh scripts/check_api.sh https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecontainerapps.io "$GITHUB_SHA"
+
+  publish-page:
+    name: Publish the page
+    # After the API, because a new page may need something that only the new API answers.
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Let a deployment that has started finish before the next one begins.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/build_site.sh
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

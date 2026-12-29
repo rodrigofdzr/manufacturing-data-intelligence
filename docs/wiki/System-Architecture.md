@@ -62,7 +62,7 @@ A CSV file is read row by row. The text of a JSON file is loaded whole, but its 
 | Settings from the environment | [`settings.py`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/src/manufacturing_data_intelligence/api/settings.py) | The same container image runs on any computer or in Azure. |
 | API described with OpenAPI | `/openapi.json`, generated from the code | The documentation follows the code, and other tools can read it. |
 | Infrastructure as code | [`infra/main.bicep`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/main.bicep) | The API's hosting can be reviewed and repeated. |
-| Continuous integration and delivery | [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml) | Nothing is published unless every check passes. |
+| Continuous integration and delivery | [`ci.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/ci.yml) checks a change, and [`cd.yml`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/.github/workflows/cd.yml) releases it | Nothing is published unless every check passes. |
 | Access without passwords | The API and the pipeline sign in to Azure with their own identities | There is no database or Azure password to store or leak. |
 | Architecture decision records | [`docs/adr/`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/docs/adr) | Each important decision is written down with its reason. |
 

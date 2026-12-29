@@ -40,7 +40,7 @@ A file becomes figures in two steps. First, each valid record adds to the counts
 | API | [`api/`](src/manufacturing_data_intelligence/api/) | Analyzes uploaded files and answers requests for their figures, or for those of the built-in sample. It calculates nothing itself; it calls the core. |
 | Database | [`infra/sql/`](infra/sql/) | Keeps every uploaded Analysis as one row in Azure SQL Database. |
 | Web page | [`web/`](web/) | Shows the sample, which is published with it, or a file uploaded to the API. |
-| Pipeline | [`.github/workflows/`](.github/workflows/) | Runs every check on each pull request. From `main`, it updates the API and then publishes the page. |
+| Pipeline | [`.github/workflows/`](.github/workflows/) | `ci.yml` runs every check on each pull request. `cd.yml` runs them again on `main`, then updates the API and publishes the page. |
 
 Three choices shape the figures:
 
