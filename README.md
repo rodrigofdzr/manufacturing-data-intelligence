@@ -1,5 +1,11 @@
 # Manufacturing Data Intelligence
 
+[![CD](https://github.com/rodrigofdzr/manufacturing-data-intelligence/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/rodrigofdzr/manufacturing-data-intelligence/actions/workflows/cd.yml)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://docs.astral.sh/uv/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://docs.astral.sh/ruff/)
+[![mypy: strict](https://img.shields.io/badge/mypy-strict-2A6DB2)](https://mypy.readthedocs.io/)
+
 Reads a CSV or JSON file of production records, checks every record, and reports production figures from the valid ones only. Each record it leaves out is listed with all the reasons.
 
 You can use it in three ways:
