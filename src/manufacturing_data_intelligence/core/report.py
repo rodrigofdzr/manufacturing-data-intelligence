@@ -29,9 +29,9 @@ def summary_section(snapshot: PlantSnapshot) -> dict[str, Any]:
 
 def metrics_section(snapshot: PlantSnapshot) -> dict[str, Any]:
     return {
-        "total_records": metrics.total_records(snapshot),
+        "total_records": snapshot.total_records,
         "average_cycle_time": _round_average(metrics.average_cycle_time(snapshot)),
-        "total_defects": metrics.total_defects(snapshot),
+        "total_defects": snapshot.total_defects,
         "production_count_by_machine": metrics.production_count_by_machine(snapshot),
         "error_rate_percentage": _error_rate(snapshot),
     }

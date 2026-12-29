@@ -45,23 +45,17 @@ If a check fails, nothing is published. If a new version of the API doesn't star
 
 These steps are done once, by hand.
 
-1. Create the table with [`create_analysis_snapshots.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/create_analysis_snapshots.sql). It is safe to run twice and changes no other table. A new database doesn't need the migration script below.
-2. Give the API access with [`grant_api_access.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/grant_api_access.sql), after writing the name of its identity in the file.
+1. Create the table with [`create_analysis_snapshots.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/create_analysis_snapshots.sql). It is safe to run twice and changes no other table.
+2. Let the API use that table and nothing else. Replace `API_IDENTITY_NAME` with the name of its managed identity, and sign in with a Microsoft Entra account, because a password login can't add this user:
+
+   ```sql
+   CREATE USER [API_IDENTITY_NAME] FROM EXTERNAL PROVIDER;
+   GRANT SELECT, INSERT, DELETE ON dbo.analysis_snapshots TO [API_IDENTITY_NAME];
+   ```
+
 3. Let the pipeline's identity trust this repository's `production` environment, and save its IDs there as the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. Only `main` may use that environment.
 4. After the first image is pushed, make its package public, so that Azure can download it.
 5. Look at what [`main.bicep`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/main.bicep) would change with `az deployment group what-if`, and then apply it. The command is at the top of the file.
-
-## Update an older database
-
-The IDs of Analyses were once text of 32 digits, and are now of the type `uniqueidentifier`. A table made before that change needs [`change_analysis_ids_to_uuid.sql`](https://github.com/rodrigofdzr/manufacturing-data-intelligence/blob/main/infra/sql/change_analysis_ids_to_uuid.sql), once. The pipeline doesn't run it, because neither the pipeline nor the API may change tables.
-
-1. Have the script ready, and be signed in to the database as an administrator.
-2. Merge the new version into `main`, and wait until `deploy-api` succeeds.
-3. Run the script straight away.
-
-Between the release and the end of the script, uploads and lookups return a 503, because the new API can't use the old column. The sample keeps working, so `deploy-api` succeeds before the script has run.
-
-Every Analysis keeps its ID, and the API keeps its permissions. An error undoes everything, and running the script again does nothing. A version of the API from before the change can't use the new column.
 
 ## Settings of the API
 

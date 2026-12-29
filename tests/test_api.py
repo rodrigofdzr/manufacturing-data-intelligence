@@ -8,11 +8,11 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
+from manufacturing_data_intelligence.api.analyses import find_snapshot
 from manufacturing_data_intelligence.api.app import create_app
-from manufacturing_data_intelligence.api.dependencies import find_snapshot
 from manufacturing_data_intelligence.api.settings import Settings
-from manufacturing_data_intelligence.core.events import CycleEvent, ProductionStatus
 from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
+from manufacturing_data_intelligence.core.validation import CycleEvent, ProductionStatus
 
 SAVED_RESULTS = Path(__file__).parent.parent / "output" / "results.json"
 

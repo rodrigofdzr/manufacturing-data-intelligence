@@ -39,8 +39,8 @@ def test_check_reports_a_forbidden_import(tmp_path: Path, statement: str) -> Non
     [
         "import json",
         "from collections.abc import Iterator",
-        "from manufacturing_data_intelligence.core.events import CycleEvent",
-        "from .events import CycleEvent",
+        "from manufacturing_data_intelligence.core.validation import CycleEvent",
+        "from .records import CycleEvent",
     ],
 )
 def test_check_allows_the_standard_library_and_the_core_itself(
@@ -54,6 +54,6 @@ def test_check_allows_the_standard_library_and_the_core_itself(
 def test_check_looks_inside_subfolders(tmp_path: Path) -> None:
     folder = tmp_path / "nested"
     folder.mkdir()
-    (folder / "module.py").write_text("from ..events import A\nfrom ...api import app\n")
+    (folder / "module.py").write_text("from ..records import A\nfrom ...api import app\n")
 
     assert forbidden_imports(tmp_path) == ["nested/module.py:2 imports ...api"]

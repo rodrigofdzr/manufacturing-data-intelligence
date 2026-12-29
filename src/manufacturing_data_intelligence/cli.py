@@ -1,17 +1,16 @@
 """The `mdi` command: analyze a file and save its figures."""
 
 import argparse
+import json
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-from manufacturing_data_intelligence.core.file_errors import (
-    UnsupportedFileTypeError,
-    UnusableFileError,
-)
 from manufacturing_data_intelligence.core.ingestion import analyze_file
-from manufacturing_data_intelligence.core.json_files import write_json
+from manufacturing_data_intelligence.core.readers import UnsupportedFileTypeError, UnusableFileError
 from manufacturing_data_intelligence.core.report import build_results_report
 
 
@@ -56,6 +55,20 @@ def _analyze(source: Path, output_dir: Path) -> None:
 
     _print_report(report)
     print(f"\nSaved {snapshot_file} and {results_file}")
+
+
+def write_json(target: Path, content: dict[str, Any]) -> None:
+    """Write next to the target, then swap, so readers never see a partial file."""
+    # The same folder is needed because a swap is only atomic within one file system.
+    temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
+    try:
+        with temporary.open("w", encoding="utf-8") as file:
+            json.dump(content, file, indent=2, ensure_ascii=False)
+            file.write("\n")
+        os.replace(temporary, target)
+    finally:
+        # After a successful swap there is nothing left to remove.
+        temporary.unlink(missing_ok=True)
 
 
 def _print_report(report: dict[str, Any]) -> None:

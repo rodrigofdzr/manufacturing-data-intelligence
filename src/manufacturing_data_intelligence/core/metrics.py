@@ -2,29 +2,25 @@
 
 from collections.abc import Iterable
 
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode, InvalidRow
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot, ProductOutput
-
-
-def total_records(snapshot: PlantSnapshot) -> int:
-    return valid_records(snapshot) + invalid_records(snapshot)
+from manufacturing_data_intelligence.core.validation import DataErrorCode, InvalidRow
 
 
 def valid_records(snapshot: PlantSnapshot) -> int:
-    return snapshot.ingestion_audit.valid_records
+    return snapshot.valid_records
 
 
 def invalid_records(snapshot: PlantSnapshot) -> int:
-    return snapshot.ingestion_audit.invalid_records
+    return snapshot.invalid_records
 
 
 def errors_by_code(snapshot: PlantSnapshot) -> dict[DataErrorCode, int]:
     """Count errors, not rows: one Invalid Row can add several."""
-    return dict(snapshot.ingestion_audit.errors_by_code)
+    return snapshot.errors_by_code
 
 
 def error_rate_percentage(snapshot: PlantSnapshot) -> float:
-    records = total_records(snapshot)
+    records = snapshot.total_records
     if records == 0:
         return 0.0
     return invalid_records(snapshot) / records * 100
@@ -54,10 +50,6 @@ def average_cycle_time(snapshot: PlantSnapshot, machine_id: str | None = None) -
     if count == 0:
         return None
     return sum([machine.cycle_time_sum for machine in machines]) / count
-
-
-def total_defects(snapshot: PlantSnapshot) -> int:
-    return sum([machine.total_defects for machine in snapshot.machines.values()])
 
 
 def production_count_by_machine(snapshot: PlantSnapshot) -> dict[str, int]:

@@ -1,23 +1,62 @@
-"""The shape of every response, for checking and documenting them."""
+"""The shape of every answer except errors, and how the documentation groups and shows them."""
 
+from enum import StrEnum
 from typing import Annotated, Any
 from uuid import UUID
 
+from fastapi.openapi.models import Example
 from pydantic import BaseModel, ConfigDict, Field
 
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode
+from manufacturing_data_intelligence.core.validation import DataErrorCode
+
+
+class Section(StrEnum):
+    """The groups of endpoints in the documentation, in the order in which it shows them."""
+
+    SUMMARY = "Summary"
+    DATA_QUALITY = "Data quality"
+    MACHINES = "Machines"
+    PRODUCTS = "Products"
+
+
+SECTION_DESCRIPTIONS = {
+    Section.SUMMARY: (
+        "Start here. Upload a CSV or JSON file to get the ID of its Analysis, then read the "
+        "figures of the whole plant. Every other section needs an ID too. To try the API "
+        "without a file, use the ID `sample`."
+    ),
+    Section.DATA_QUALITY: (
+        "How far the source file can be trusted: how many records were valid, and each Invalid "
+        "Row with the reasons why it was left out of the figures."
+    ),
+    Section.MACHINES: "The figures of each Machine, and of the Products it made.",
+    Section.PRODUCTS: "The figures of each Product, and of the Machines that made it.",
+}
+
+type Responses = dict[int | str, dict[str, Any]]
+
+
+def describe_sections() -> list[dict[str, Any]]:
+    """Describe the sections in the format of OpenAPI, which calls them tags."""
+    return [{"name": section, "description": SECTION_DESCRIPTIONS[section]} for section in Section]
+
+
+def example_value(value: object) -> dict[str, Example]:
+    """Document an example value of a parameter, which also fills in the "try it" form."""
+    return {"sample": Example(value=value)}
+
+
+def example_answer(content: object, status: int = 200) -> Responses:
+    return {status: json_example(content)}
+
+
+def json_example(content: object) -> dict[str, Any]:
+    return {"content": {"application/json": {"example": content}}}
 
 
 class Health(BaseModel):
     status: str
     commit: str
-
-
-class ErrorResponse(BaseModel):
-    """Every error looks like this. Programs should check `code`; `message` is for people."""
-
-    code: str
-    message: str
 
 
 class CoreModel(BaseModel):

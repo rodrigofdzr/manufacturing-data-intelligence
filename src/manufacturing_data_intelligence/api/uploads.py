@@ -5,31 +5,58 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, FastAPI, File, Request, Response, UploadFile
+from starlette.middleware.base import RequestResponseEndpoint
 
-from manufacturing_data_intelligence.api.dependencies import CurrentSettings, SavedAnalyses, Store
-from manufacturing_data_intelligence.api.documentation import (
-    Section,
-    example_answer,
-    example_error,
+from manufacturing_data_intelligence.api.analyses import (
+    SAMPLE_ID,
+    SAMPLE_SNAPSHOT,
+    SavedAnalyses,
+    Store,
 )
 from manufacturing_data_intelligence.api.errors import (
-    FILE_TOO_LARGE,
-    MISSING_FILE,
-    STORAGE_UNAVAILABLE,
-    ApiError,
+    error_response,
+    example_error,
+    file_too_large,
+    missing_file,
+    refused_file,
+    storage_unavailable,
 )
-from manufacturing_data_intelligence.api.sample import SAMPLE_ID, SAMPLE_SNAPSHOT
-from manufacturing_data_intelligence.api.schemas import CreatedAnalysis, Metadata
+from manufacturing_data_intelligence.api.schemas import (
+    CreatedAnalysis,
+    Metadata,
+    Section,
+    example_answer,
+)
+from manufacturing_data_intelligence.api.settings import CurrentSettings
 from manufacturing_data_intelligence.api.storage import keep_analysis
-from manufacturing_data_intelligence.api.upload_limits import MAX_FILE_BYTES, MAX_REQUEST_BYTES
 from manufacturing_data_intelligence.core.ingestion import analyze_file
+from manufacturing_data_intelligence.core.readers import UnsupportedFileTypeError, UnusableFileError
 from manufacturing_data_intelligence.core.report import build_results_report
 
+MAX_FILE_BYTES = 10 * 1024 * 1024
+# A request also holds the file's name and the form around it, so it can be a little larger.
+MAX_REQUEST_BYTES = MAX_FILE_BYTES + 64 * 1024
 LONGEST_FILE_NAME = 255
 
 router = APIRouter(tags=[Section.SUMMARY])
+
+
+def refuse_large_requests(app: FastAPI) -> None:
+    """Check the announced size of a request before anything else.
+
+    The upload route has the same limit, and it also counts requests that don't announce a size.
+    On its own it would answer the ones that do in plain text, not in the shared error format.
+    """
+
+    @app.middleware("http")
+    async def check_announced_size(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        size = request.headers.get("content-length", "")
+        if size.isdecimal() and int(size) > MAX_REQUEST_BYTES:
+            return error_response(file_too_large())
+        return await call_next(request)
 
 
 async def analysis_turn() -> AsyncIterator[None]:
@@ -64,20 +91,18 @@ async def analysis_turn() -> AsyncIterator[None]:
             },
             status=201,
         ),
-        **example_error(413, "File over 10 MB", "content_too_large", FILE_TOO_LARGE),
+        **example_error("File over 10 MB", file_too_large()),
         **example_error(
-            415,
             "Not a CSV or JSON file",
-            "unsupported_file_type",
-            "Unsupported file type. Use a .csv or .json file.",
+            refused_file(
+                UnsupportedFileTypeError("Unsupported file type. Use a .csv or .json file.")
+            ),
         ),
         **example_error(
-            422,
             "Unusable File, a file over one of the limits, or no file at all",
-            "unusable_file",
-            "Missing required columns: Cycle Time, Temperature.",
+            refused_file(UnusableFileError("Missing required columns: Cycle Time, Temperature.")),
         ),
-        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
+        **example_error("Storage is unavailable", storage_unavailable()),
     },
 )
 def create_analysis(
@@ -87,10 +112,10 @@ def create_analysis(
     settings: CurrentSettings,
 ) -> Response:
     if (file.size or 0) > MAX_FILE_BYTES:
-        raise ApiError(413, "content_too_large", FILE_TOO_LARGE)
+        raise file_too_large()
     file_name = _clean_file_name(file.filename or "")
     if not file_name:
-        raise ApiError(422, "invalid_request", MISSING_FILE)
+        raise missing_file()
     now = datetime.now(UTC).replace(microsecond=0)
     snapshot = analyze_file(
         file.file,
@@ -125,7 +150,7 @@ def create_analysis(
     response_model=dict[str, Metadata],
     responses={
         **example_answer({SAMPLE_ID: SAMPLE_SNAPSHOT.metadata.to_dict()}),
-        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
+        **example_error("Storage is unavailable", storage_unavailable()),
     },
 )
 def read_analyses(saved: SavedAnalyses) -> dict[str, Any]:

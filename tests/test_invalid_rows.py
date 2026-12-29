@@ -7,11 +7,14 @@ from pathlib import Path
 import pytest
 
 from manufacturing_data_intelligence.core import metrics
-from manufacturing_data_intelligence.core.data_errors import DataErrorCode
 from manufacturing_data_intelligence.core.ingestion import analyze_file
 from manufacturing_data_intelligence.core.report import build_results_report
 from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
-from manufacturing_data_intelligence.core.validation import DEFAULT_RULES, ValidationRules
+from manufacturing_data_intelligence.core.validation import (
+    DEFAULT_RULES,
+    DataErrorCode,
+    ValidationRules,
+)
 
 GENERATED_AT = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 VALID_ROW = {
@@ -64,11 +67,11 @@ def test_invalid_row_is_left_out_of_every_production_figure(tmp_path: Path) -> N
         {"Timestamp": "2026-01-01 08:03:00"},
     )
 
-    assert metrics.total_records(snapshot) == 4
+    assert snapshot.total_records == 4
     assert metrics.error_rate_percentage(snapshot) == 50.0
     assert metrics.production_count_by_machine(snapshot) == {"MC-001": 2}
     assert metrics.total_parts(snapshot) == 2
-    assert metrics.total_defects(snapshot) == 0
+    assert snapshot.total_defects == 0
     assert metrics.average_cycle_time(snapshot) == 10.0
 
 
@@ -277,7 +280,7 @@ def test_duplicate_is_found_when_its_timestamp_is_written_differently(tmp_path: 
     assert error.raw_value == {"Timestamp": "2026-01-01T08:00", "Machine ID": "MC-001"}
     # The first record is the one that counts.
     assert metrics.production_count_by_machine(snapshot) == {"MC-001": 1, "MC-002": 1}
-    assert metrics.total_defects(snapshot) == 0
+    assert snapshot.total_defects == 0
 
 
 def test_same_moment_in_another_time_zone_is_a_duplicate(tmp_path: Path) -> None:

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from manufacturing_data_intelligence.cli import write_json
 from manufacturing_data_intelligence.core import metrics
 from manufacturing_data_intelligence.core.ingestion import analyze_file
-from manufacturing_data_intelligence.core.json_files import write_json
 from manufacturing_data_intelligence.core.report import (
     build_results_report,
     machines_section,
