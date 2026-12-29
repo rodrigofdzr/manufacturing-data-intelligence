@@ -1,13 +1,13 @@
 """Where Analyses are kept between requests, and for how long."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from threading import Lock
 from typing import Protocol
 from uuid import UUID, uuid4
 
-from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
+from manufacturing_data_intelligence.core.snapshot import BatchMetadata, PlantSnapshot
 
 MAX_AGE = timedelta(days=7)
 MAX_BYTES_IN_MEMORY = 100 * 1024 * 1024
@@ -27,6 +27,10 @@ class SnapshotStore(Protocol):
 
     def find(self, analysis_id: UUID) -> PlantSnapshot | None: ...
 
+    def list_all(self) -> dict[UUID, BatchMetadata]:
+        """Return where every Analysis comes from, with the newest first."""
+        ...
+
     def delete_created_before(self, moment: datetime) -> None: ...
 
 
@@ -35,8 +39,7 @@ def keep_analysis(store: SnapshotStore, snapshot: PlantSnapshot, now: datetime) 
 
     There is no other clean-up, so an old Analysis stays until somebody creates a new one.
     """
-    # The ID is all that protects an Analysis, so it has to be impossible to guess. A version 4 is
-    # random. A version 7 has fewer random bits and shows when it was made.
+    # A version 4 is random, so nobody can work out one ID from another.
     analysis_id = uuid4()
     # Delete first. If that fails, nothing is saved that the uploader never gets an ID for.
     store.delete_created_before(now - MAX_AGE)
@@ -47,6 +50,7 @@ def keep_analysis(store: SnapshotStore, snapshot: PlantSnapshot, now: datetime) 
 @dataclass(frozen=True)
 class _SavedAnalysis:
     created_at: datetime
+    metadata: BatchMetadata
     snapshot_json: bytes
 
 
@@ -65,13 +69,23 @@ class InMemorySnapshotStore:
     def save(self, analysis_id: UUID, snapshot: PlantSnapshot, created_at: datetime) -> None:
         snapshot_json = json.dumps(snapshot.to_dict()).encode("ascii")
         with self._lock:
-            self._saved[analysis_id] = _SavedAnalysis(created_at, snapshot_json)
+            self._saved[analysis_id] = _SavedAnalysis(created_at, snapshot.metadata, snapshot_json)
             self._make_room()
 
     def find(self, analysis_id: UUID) -> PlantSnapshot | None:
         with self._lock:
             saved = self._saved.get(analysis_id)
         return None if saved is None else PlantSnapshot.from_dict(json.loads(saved.snapshot_json))
+
+    def list_all(self) -> dict[UUID, BatchMetadata]:
+        with self._lock:
+            newest_first = sorted(
+                self._saved.items(), key=lambda item: item[1].created_at, reverse=True
+            )
+        return {
+            analysis_id: replace(saved.metadata, generated_at=saved.created_at)
+            for analysis_id, saved in newest_first
+        }
 
     def delete_created_before(self, moment: datetime) -> None:
         with self._lock:

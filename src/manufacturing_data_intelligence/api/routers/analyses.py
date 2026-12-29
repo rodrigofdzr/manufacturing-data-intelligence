@@ -10,6 +10,7 @@ from starlette.convertors import PathConvertor, register_url_convertor
 
 from manufacturing_data_intelligence.api.dependencies import RequestedSnapshot
 from manufacturing_data_intelligence.api.documentation import (
+    Section,
     example_answer,
     example_error,
     example_value,
@@ -22,7 +23,6 @@ from manufacturing_data_intelligence.api.schemas import (
     MachineFigures,
     MachineTotals,
     Metadata,
-    Metrics,
     OutputCounts,
     Parts,
     ProductFigures,
@@ -38,7 +38,6 @@ from manufacturing_data_intelligence.core.report import (
     build_results_report,
     machine_totals_section,
     machines_section,
-    metrics_section,
     parts_section,
     product_on_machine_section,
     product_totals_section,
@@ -49,7 +48,6 @@ from manufacturing_data_intelligence.core.snapshot import PlantSnapshot
 
 router = APIRouter(
     prefix="/api/v1",
-    tags=["Analyses"],
     responses={
         **example_error(
             404,
@@ -70,7 +68,9 @@ router = APIRouter(
 
 @router.get(
     "/analyses/{analysis_id}",
-    summary="Read the whole Results Report",
+    tags=[Section.SUMMARY],
+    summary="Whole Results Report",
+    description="Every figure at once, with the breakdowns by Machine and by Product.",
     response_model=ResultsReport,
     responses=example_answer(build_results_report(SAMPLE_SNAPSHOT)),
 )
@@ -80,7 +80,9 @@ def read_report(snapshot: RequestedSnapshot) -> dict[str, Any]:
 
 @router.get(
     "/summary/{analysis_id}",
-    summary="Read the metadata, metrics and parts together",
+    tags=[Section.SUMMARY],
+    summary="Summary",
+    description="The metadata, metrics and parts together, without any breakdowns.",
     response_model=Summary,
     responses=example_answer(summary_section(SAMPLE_SNAPSHOT)),
 )
@@ -90,7 +92,9 @@ def read_summary(snapshot: RequestedSnapshot) -> dict[str, Any]:
 
 @router.get(
     "/metadata/{analysis_id}",
-    summary="Read where the figures come from",
+    tags=[Section.SUMMARY],
+    summary="Metadata",
+    description="The source file's name, when it was analyzed and the version of the format.",
     response_model=Metadata,
     responses=example_answer(SAMPLE_SNAPSHOT.metadata.to_dict()),
 )
@@ -99,18 +103,10 @@ def read_metadata(snapshot: RequestedSnapshot) -> dict[str, Any]:
 
 
 @router.get(
-    "/metrics/{analysis_id}",
-    summary="Read the metrics of the whole plant",
-    response_model=Metrics,
-    responses=example_answer(metrics_section(SAMPLE_SNAPSHOT)),
-)
-def read_metrics(snapshot: RequestedSnapshot) -> dict[str, Any]:
-    return metrics_section(snapshot)
-
-
-@router.get(
     "/parts/{analysis_id}",
-    summary="Read how many parts were good",
+    tags=[Section.SUMMARY],
+    summary="Parts",
+    description="How many parts were made, and how many were good or defective.",
     response_model=Parts,
     responses=example_answer(parts_section(SAMPLE_SNAPSHOT)),
 )
@@ -120,7 +116,9 @@ def read_parts(snapshot: RequestedSnapshot) -> dict[str, Any]:
 
 @router.get(
     "/audit/summary/{analysis_id}",
-    summary="Read how many records were valid",
+    tags=[Section.DATA_QUALITY],
+    summary="Audit summary",
+    description="How many records were valid, the Error Rate and the errors by type.",
     response_model=AuditSummary,
     responses=example_answer(audit_section(SAMPLE_SNAPSHOT)),
 )
@@ -139,7 +137,9 @@ def _page_of_rows(rows: list[InvalidRow], limit: int, offset: int) -> dict[str, 
 
 @router.get(
     "/audit/invalid-rows/{analysis_id}",
-    summary="List the Invalid Rows",
+    tags=[Section.DATA_QUALITY],
+    summary="Invalid Rows",
+    description="Each Invalid Row with all its errors, in pages.",
     response_model=InvalidRowsPage,
     responses=example_answer(_page_of_rows(SAMPLE_SNAPSHOT.invalid_rows, limit=2, offset=0)),
 )
@@ -193,7 +193,9 @@ def _product_figures(snapshot: PlantSnapshot, product_id: str) -> dict[str, Any]
 
 @router.get(
     "/machines/{analysis_id}",
-    summary="List the Machines",
+    tags=[Section.MACHINES],
+    summary="All Machines",
+    description="The totals of every Machine, without its Products.",
     response_model=dict[str, MachineTotals],
     responses=example_answer(machine_totals_section(SAMPLE_SNAPSHOT)),
 )
@@ -207,7 +209,9 @@ def read_machines(snapshot: RequestedSnapshot) -> dict[str, Any]:
 # The Machine ends at the first `/products/`, so that every Product ID works here.
 @router.get(
     "/machines/{analysis_id}/{machine_id:shortest_path}/products/{product_id:path}",
-    summary="Read one Product on one Machine",
+    tags=[Section.MACHINES],
+    summary="One Product on a Machine",
+    description="One Product on one Machine. The share is of the Machine's Good Parts.",
     response_model=ProductOnMachine,
     responses=example_answer(product_on_machine_section(SAMPLE_SNAPSHOT, "MC-001", "PRD-001")),
 )
@@ -223,7 +227,9 @@ def read_product_on_machine(
 
 @router.get(
     "/machines/{analysis_id}/{machine_id:path}/products",
-    summary="List the Products of one Machine",
+    tags=[Section.MACHINES],
+    summary="Products of a Machine",
+    description="Only the Products of one Machine, with their share of its Good Parts.",
     response_model=dict[str, ProductionShare],
     responses=example_answer(_machine_figures(SAMPLE_SNAPSHOT, "MC-001")["products"]),
 )
@@ -234,7 +240,9 @@ def read_products_of_machine(snapshot: RequestedSnapshot, machine_id: MachineId)
 
 @router.get(
     "/machines/{analysis_id}/{machine_id:path}",
-    summary="Read one Machine with its Products",
+    tags=[Section.MACHINES],
+    summary="One Machine",
+    description="The totals of one Machine, with its Products.",
     response_model=MachineFigures,
     responses=example_answer(_machine_figures(SAMPLE_SNAPSHOT, "MC-001")),
 )
@@ -244,7 +252,9 @@ def read_machine(snapshot: RequestedSnapshot, machine_id: MachineId) -> dict[str
 
 @router.get(
     "/products/{analysis_id}",
-    summary="List the Products",
+    tags=[Section.PRODUCTS],
+    summary="All Products",
+    description="The totals of every Product, without its Machines.",
     response_model=dict[str, OutputCounts],
     responses=example_answer(product_totals_section(SAMPLE_SNAPSHOT)),
 )
@@ -254,7 +264,9 @@ def read_products(snapshot: RequestedSnapshot) -> dict[str, Any]:
 
 @router.get(
     "/products/{analysis_id}/{product_id:path}/machines",
-    summary="List the Machines that made one Product",
+    tags=[Section.PRODUCTS],
+    summary="Machines of a Product",
+    description="Only the Machines of one Product, with their share of its Good Parts.",
     response_model=dict[str, ProductionShare],
     responses=example_answer(_product_figures(SAMPLE_SNAPSHOT, "PRD-001")["machines"]),
 )
@@ -265,7 +277,9 @@ def read_machines_of_product(snapshot: RequestedSnapshot, product_id: ProductId)
 
 @router.get(
     "/products/{analysis_id}/{product_id:path}",
-    summary="Read one Product with its Machines",
+    tags=[Section.PRODUCTS],
+    summary="One Product",
+    description="The totals of one Product, with its Machines.",
     response_model=ProductFigures,
     responses=example_answer(_product_figures(SAMPLE_SNAPSHOT, "PRD-001")),
 )

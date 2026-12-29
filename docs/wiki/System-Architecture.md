@@ -36,7 +36,7 @@ The core works in two steps:
 
 - Old Analyses are deleted before the new one is saved. If that fails, nothing is saved, so nobody gets an ID that doesn't work.
 - Uploads are analyzed one at a time in each copy of the API, because one large file can use most of its memory. Other requests are still answered.
-- At most two saved Analyses are looked up at the same time in each copy, for the same reason. The sample and `/health` don't wait for them.
+- At most two saved Analyses are looked up or listed at the same time in each copy, for the same reason. The sample and `/health` don't wait for them.
 
 ## Cost of an analysis
 

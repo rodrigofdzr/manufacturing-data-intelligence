@@ -1,23 +1,27 @@
-"""Create an Analysis from an uploaded file."""
+"""Create an Analysis from an uploaded file, and list the ones there are."""
 
 import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import Response
 
-from manufacturing_data_intelligence.api.dependencies import CurrentSettings, Store
-from manufacturing_data_intelligence.api.documentation import example_answer, example_error
+from manufacturing_data_intelligence.api.dependencies import CurrentSettings, SavedAnalyses, Store
+from manufacturing_data_intelligence.api.documentation import (
+    Section,
+    example_answer,
+    example_error,
+)
 from manufacturing_data_intelligence.api.errors import (
     FILE_TOO_LARGE,
     MISSING_FILE,
     STORAGE_UNAVAILABLE,
     ApiError,
 )
-from manufacturing_data_intelligence.api.sample import SAMPLE_SNAPSHOT
-from manufacturing_data_intelligence.api.schemas import CreatedAnalysis
+from manufacturing_data_intelligence.api.sample import SAMPLE_ID, SAMPLE_SNAPSHOT
+from manufacturing_data_intelligence.api.schemas import CreatedAnalysis, Metadata
 from manufacturing_data_intelligence.api.storage import keep_analysis
 from manufacturing_data_intelligence.api.upload_limits import MAX_FILE_BYTES, MAX_REQUEST_BYTES
 from manufacturing_data_intelligence.core.ingestion import analyze_file
@@ -25,7 +29,7 @@ from manufacturing_data_intelligence.core.report import build_results_report
 
 LONGEST_FILE_NAME = 255
 
-router = APIRouter(tags=["Analyses"])
+router = APIRouter(tags=[Section.SUMMARY])
 
 
 async def analysis_turn() -> AsyncIterator[None]:
@@ -43,7 +47,8 @@ async def analysis_turn() -> AsyncIterator[None]:
 # Not `async`: FastAPI then runs it in a worker thread, so other requests don't have to wait.
 @router.post(
     "/api/v1/analyses",
-    summary="Upload a file and analyze it",
+    summary="Upload a file",
+    description="Analyze a CSV or JSON file, and get the ID of its Analysis with all its figures.",
     status_code=201,
     response_model=CreatedAnalysis,
     max_body_size=MAX_REQUEST_BYTES,
@@ -111,6 +116,23 @@ def create_analysis(
         headers={"Location": location},
         media_type="application/json",
     )
+
+
+@router.get(
+    "/api/v1/analyses",
+    summary="All Analyses",
+    description="The ID of every Analysis, with its source file. The newest comes after `sample`.",
+    response_model=dict[str, Metadata],
+    responses={
+        **example_answer({SAMPLE_ID: SAMPLE_SNAPSHOT.metadata.to_dict()}),
+        **example_error(503, "Storage is unavailable", "storage_unavailable", STORAGE_UNAVAILABLE),
+    },
+)
+def read_analyses(saved: SavedAnalyses) -> dict[str, Any]:
+    return {
+        SAMPLE_ID: SAMPLE_SNAPSHOT.metadata.to_dict(),
+        **{str(analysis_id): metadata.to_dict() for analysis_id, metadata in saved.items()},
+    }
 
 
 def _clean_file_name(sent_name: str) -> str:

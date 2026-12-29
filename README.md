@@ -159,7 +159,7 @@ The API is online at <https://ca-mdi-api.purplemeadow-1655e657.westus3.azurecont
 uv run uvicorn --factory manufacturing_data_intelligence.api.app:create_app
 ```
 
-Go to <http://127.0.0.1:8000/docs> for the interactive documentation, which describes every address and can send requests. If port 8000 is taken, add `--port 8001` to the command and use that number in the addresses.
+Go to <http://127.0.0.1:8000/docs> for the interactive documentation, which describes every address in four sections (Summary, Data quality, Machines and Products) and can send requests. If port 8000 is taken, add `--port 8001` to the command and use that number in the addresses.
 
 Every figure belongs to an Analysis, which has its own ID. The built-in sample is always there, with the ID `sample`:
 
@@ -173,7 +173,7 @@ To analyze your own file, upload it in a form field named `file`:
 curl -F "file=@path/to/production.csv" http://127.0.0.1:8000/api/v1/analyses
 ```
 
-The answer has the new `analysis_id`, the Plant Snapshot and the Results Report. To read the figures again later, use that ID in place of `sample`. Keep it: Analyses can't be listed, and anyone who has the ID can read them.
+The answer has the new `analysis_id`, the Plant Snapshot and the Results Report. To read the figures again later, use that ID in place of `sample`. If you lose it, `GET /api/v1/analyses` lists every Analysis. Anyone can use that list and read the results.
 
 Uploads can have at most 10 MB. The [API Reference](https://github.com/rodrigofdzr/manufacturing-data-intelligence/wiki/API-Reference) lists every endpoint, limit and error code.
 
@@ -232,13 +232,13 @@ Row numbers count the records, starting at 1 and without the header.
 
 ## 7. Tests performed
 
-There are 363 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
+There are 367 Python tests and 33 page tests, and all of them pass. A test that runs with several inputs counts once for each input.
 
 | Group | Tests | What it proves |
 | --- | --- | --- |
 | Core | 189 | A source file gives the right counts, figures and errors. This covers every validation rule, CSV and JSON, Unusable Files, saving and loading, and the sample figures. |
 | Command | 8 | It writes both files, prints the main figures and explains the files it can't use. |
-| API | 152 | Each address gives the right answer, uploads can be looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
+| API | 156 | Each address gives the right answer, uploads can be listed and looked up by ID, the upload limits work, Analyses are saved in a database and deleted after seven days, an older database can be updated without losing any, errors share one format, and the documented examples are real answers. |
 | Independence | 14 | The core imports only the Python standard library. |
 | Page | 33 | Figures, breakdowns and Invalid Rows are turned into the right text, every failed upload has a clear message, and no sample name is written into the page's code. |
 
@@ -253,7 +253,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-Of the API tests, 32 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
+Of the API tests, 33 need a SQL Server and are skipped without one. To run them too, start a temporary server with [Docker](https://www.docker.com/), wait about 30 seconds and run the tests again:
 
 ```sh
 docker run -d --rm --name mdi-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Only-For-Tests-1' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2025-latest
@@ -275,7 +275,7 @@ GitHub Actions runs all of these on every pull request and on every change to `m
 
 ## 8. Known limitations
 
-- **No user accounts.** An ID that can't be guessed is all that protects an uploaded Analysis, and the number of uploads is not limited.
+- **No user accounts.** Anyone can list all Analyses and read their results, and the number of uploads is not limited. Don't upload confidential files.
 - **No trends over time and no temperature figures.** Both values are checked and then dropped, which keeps the snapshot small. ([Record 5](docs/adr/0005-no-time-dimension.md))
 - **Some good values are lost.** A row with only a wrong temperature is left out completely. ([Record 4](docs/adr/0004-exclude-invalid-rows-entirely.md))
 - **Values are never corrected.** Spaces around a value are removed, but `completed` is an unknown status, not a guess at `Completed`.
