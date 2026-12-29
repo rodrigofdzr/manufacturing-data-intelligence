@@ -208,11 +208,12 @@ th { text-align: left; font-weight: 600; }
 .bars { width: 100%; margin: 0.5rem 0 1rem; font-variant-numeric: tabular-nums; font-size: 1rem; }
 .bars caption:not(.hidden-text) { padding-bottom: 0.5rem; text-align: left; color: var(--ink-soft); }
 .bars th { width: 1%; padding: 0.2rem 1rem 0.2rem 0; font-weight: 400; white-space: nowrap; }
-.bars td { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0; }
-.bars td > span:last-child { flex: none; min-width: 4.2em; }
-.bar { flex: 0 1 var(--width); height: 1rem; border-radius: 0 4px 4px 0; background: var(--good); }
+/* The padding keeps room for the figure, so that every bar has its true length and they can be compared. */
+.bars td { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 5.2em 0.2rem 0; }
+.bars td > span:last-child { flex: none; white-space: nowrap; }
+.bar { flex: none; width: var(--width); height: 1rem; border-radius: 0 4px 4px 0; background: var(--good); }
 .bars.wide .bar { height: 1.5rem; }
-.bars.wide td { padding: 0.35rem 0; }
+.bars.wide td { padding-block: 0.35rem; }
 .bars .other .bar { background: var(--downtime); }
 
 /* Code */
