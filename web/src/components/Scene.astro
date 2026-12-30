@@ -1,0 +1,20 @@
+---
+// One idea of the talk. Each entry of `panel` is one step, and says what the Plant Snapshot shows.
+// Inside a scene, `data-on="2 3"` shows an element only in steps 2 and 3.
+// A scene can have an `opening`: a first step with a title of its own.
+import type { PanelState } from "../scripts/panel";
+
+interface Props {
+  id: string;
+  title: string;
+  panel: PanelState[];
+}
+
+const { id, title, panel } = Astro.props;
+const titled = Astro.slots.has("opening") ? panel.slice(1).map((_, index) => index + 2).join(" ") : undefined;
+---
+<section class="scene" id={id} data-scene data-panel={JSON.stringify(panel)} aria-labelledby={`${id}-title`}>
+  <slot name="opening" />
+  <h2 id={`${id}-title`} data-on={titled} set:html={title} />
+  <slot />
+</section>

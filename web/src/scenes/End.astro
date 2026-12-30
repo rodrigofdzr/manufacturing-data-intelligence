@@ -1,0 +1,40 @@
+---
+import ResultsTable from "../components/ResultsTable.astro";
+import Scene from "../components/Scene.astro";
+import { PUBLIC_API } from "../scripts/api";
+import { resultsOf } from "../scripts/results";
+import data from "../data/page.json";
+
+const { report, repository } = data;
+const results = resultsOf(report);
+---
+<Scene id="end" title="Try it yourself" panel={[{ rows: 0 }]}>
+  <div data-on="1" data-try>
+    <p class="lead" data-before>The snapshot is empty again, and it waits for a file. Bring your own, or use the one from this story.</p>
+    <div class="actions">
+      <button type="button" data-upload>Upload a file</button>
+      <button type="button" data-sample>See the sample data</button>
+      <input type="file" accept=".csv,.json" aria-label="A CSV or JSON file" data-file hidden>
+      <p class="try-status" role="status" data-status></p>
+    </div>
+    <p class="text" data-before>A CSV or JSON file of at most 10 MB, with <a href={`${repository}/blob/main/data/sample_data.csv`}>the columns of the sample</a>. Anyone can read the results of an upload, so don't send anything confidential.</p>
+
+    <div class="results" data-results>
+      <dl class="figures">
+        {results.figures.map((figure) => <div><dt>{figure.name}</dt><dd data-figure>{figure.value}</dd></div>)}
+      </dl>
+      <ResultsTable name="machines" table={results.machines} />
+      <div class="two-tables">
+        <ResultsTable name="products" table={results.products} />
+        <ResultsTable name="errors" table={results.errors} />
+      </div>
+    </div>
+
+    <script type="application/json" data-sample-report set:html={JSON.stringify(report)} />
+    <ul class="links">
+      <li><a href={`${PUBLIC_API}/docs`}>The live API</a></li>
+      <li><a href={repository}>The code on GitHub, by rodrigofdzr</a></li>
+      <li><a href={`${repository}/wiki`}>The wiki</a></li>
+    </ul>
+  </div>
+</Scene>

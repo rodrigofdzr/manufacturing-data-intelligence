@@ -16,6 +16,3 @@ dist/
 
 # Local settings
 .env
-
-# The page, put together by scripts/build_site.sh
-_site/

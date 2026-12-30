@@ -1,0 +1,56 @@
+---
+import EventFlow from "../components/EventFlow.astro";
+import InvalidRow from "../components/InvalidRow.astro";
+import ObjectTiles from "../components/ObjectTiles.astro";
+import Scene from "../components/Scene.astro";
+import Term from "../components/Term.astro";
+import SeenKeys from "../components/SeenKeys.astro";
+import data from "../data/page.json";
+import { stepsOf } from "../scripts/takes";
+import { dictTiles, eventTiles, KEY_FIELDS } from "../scripts/tiles";
+
+const { snippets } = data;
+const steps = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, index) => first + index).join(" ");
+const [first, defective, downtime, impossible, duplicate] = data.journeys;
+const number = duplicate.row_number.toLocaleString("en");
+---
+<Scene
+  id="outcomes"
+  title="Not every row makes it"
+  panel={[
+    ...stepsOf(downtime, first.row_number),
+    ...stepsOf(defective, downtime.row_number),
+    { rows: impossible.row_number, from: defective.row_number, changed: ["invalid"] },
+    { rows: duplicate.row_number - 1, from: impossible.row_number },
+    { rows: duplicate.row_number, changed: ["invalid"] },
+  ]}
+>
+  <div data-on={steps(1, 5)}>
+    <p class="lead">Row {downtime.row_number} brings the first surprise: {downtime.counts!.machine_id} was stopped. The record counts, but there is no part.</p>
+    <EventFlow journey={downtime} />
+    <Term name="Downtime" />
+  </div>
+  <div data-on={steps(6, 10)}>
+    <p class="lead">Row {defective.row_number} did make a part, and the part has a defect. It is counted, only not as a good one.</p>
+    <EventFlow journey={defective} />
+    <Term name="Defective Part" />
+  </div>
+  <div data-on="11">
+    <p class="lead">Row {impossible.row_number} is too hot to be true: the limit is 100. Only its number and the reason are saved.</p>
+    <ObjectTiles kind="dict" name="dict" note={`row ${impossible.row_number}, never a CycleEvent`} tiles={dictTiles(impossible.cells)} wrong="Temperature" />
+    <InvalidRow row={impossible.invalid_row!} />
+    <Term name="Invalid Row" />
+  </div>
+  <div data-on="12">
+    <p class="lead">Row {number} is a perfect <code>CycleEvent</code>. But its key is already in the set: {duplicate.cells["Machine ID"]} has reported this exact moment before.</p>
+    <ObjectTiles kind="event" name="CycleEvent" note={`row ${number}, frozen`} tiles={eventTiles(duplicate.event!)} case={{ is: "duplicate", fields: KEY_FIELDS }} />
+    <SeenKeys title={`The keys seen so far: ${duplicate.valid_records[0].toLocaleString("en")}`} key_={duplicate.key!} others={`# ${(duplicate.valid_records[0] - 1).toLocaleString("en")} other keys`} found />
+    <a class="place" href={snippets.seenKeys.url}>{snippets.seenKeys.place}</a>
+  </div>
+  <div data-on="13">
+    <p class="lead">So the first record stays, and row {number} is left out. No single field is wrong, so the error keeps the values that were repeated.</p>
+    <InvalidRow row={duplicate.invalid_row!} />
+    <Term name="Duplicate Record" />
+    <a class="place" href={snippets.recordInvalidRow.url}>{snippets.recordInvalidRow.place}</a>
+  </div>
+</Scene>

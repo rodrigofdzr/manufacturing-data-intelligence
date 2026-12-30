@@ -1,0 +1,39 @@
+---
+// The real thing that the classes copy: a plant with its machines, and what one of them makes.
+import data from "../data/page.json";
+
+const ROWS = 100;
+const { machines } = data.frames[String(ROWS) as keyof typeof data.frames];
+const names = Object.keys(machines).sort();
+const [chosen] = names;
+const products = Object.entries(machines[chosen as keyof typeof machines].products).sort();
+---
+<div class="plant-picture">
+  <div class="plant">
+    <div class="roof" />
+    <p><b>A plant</b> owns machines</p>
+    <ul>
+      {names.map((name) => (
+        <li class:list={{ chosen: name === chosen }}>
+          <svg viewBox="0 0 40 30" aria-hidden="true"><path d="M2 30V14h9V4h12v10h15v16zM15 8v4h4V8zM27 18v4h7v-4z" fill-rule="evenodd" /></svg>
+          {name}
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="maker">
+    <p><b>A machine</b> makes products</p>
+    <table>
+      <caption>What {chosen} made in the first {ROWS} rows</caption>
+      <tbody>
+        {products.map(([product, [good, defective]]) => (
+          <tr>
+            <th scope="row">{product}</th>
+            <td><span class="hidden-text">{good} good, {defective} defective</span>{Array.from({ length: good }, () => <i class="good" />)}{Array.from({ length: defective }, () => <i class="defective" />)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <ul class="legend"><li class="good">good part</li><li class="defective">defective part</li></ul>
+  </div>
+</div>

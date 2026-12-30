@@ -1,0 +1,14 @@
+---
+// A rule of the code in plain words, with a link to the code itself.
+interface Props {
+  when: string;
+  then: string;
+  snippet: { place: string; url: string };
+}
+
+const { when, then, snippet } = Astro.props;
+---
+<div class="rule">
+  <p>{when} <strong>{then}</strong></p>
+  <a href={snippet.url}>{snippet.place}</a>
+</div>

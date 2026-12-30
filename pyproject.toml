@@ -30,17 +30,19 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "scripts"]
+mypy_path = "scripts"
 
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 markers = ["sql: uses a real SQL Server or its driver"]
 strict = true

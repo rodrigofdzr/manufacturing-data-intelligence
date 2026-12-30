@@ -1,0 +1,26 @@
+---
+// One row as tiles, one for each value. In a dict all tiles look the same, because every value is
+// text. In a Cycle Event each tile shows the type that its value has now.
+import type { Case, Tile } from "../scripts/tiles";
+
+interface Props {
+  kind: "dict" | "event" | "invalid";
+  name: string;
+  note?: string;
+  tiles: Tile[];
+  /** The field with a wrong value. */
+  wrong?: string;
+  /** The fields to look at. The others step back. */
+  case?: Case;
+}
+
+const { kind, name, note, tiles, wrong, case: shown } = Astro.props;
+---
+<div class:list={["object", kind, { focused: shown }]}>
+  <p class="head"><b>{name}</b>{note && <span>{note}</span>}</p>
+  <dl>
+    {tiles.map((tile) => (
+      <div data-field={tile.name} data-case={shown?.fields.includes(tile.name) ? shown.is : undefined} class={tile.name === wrong ? "wrong" : undefined}><dt>{tile.name}{tile.type && <i>{tile.type}</i>}</dt><dd>{tile.value}</dd></div>
+    ))}
+  </dl>
+</div>

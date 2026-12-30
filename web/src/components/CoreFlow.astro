@@ -1,0 +1,18 @@
+---
+// How the core goes from a file to figures. Data moves only down: the snapshot never looks back at the file.
+import data from "../data/page.json";
+
+const { machines, data_quality: quality } = data.report;
+---
+<ol class="core-flow">
+  <li class="fills">
+    <p><b>Ingestion</b>takes one row at a time</p>
+    <ul><li><b>Readers</b>CSV and JSON</li><li><b>Parsing</b>a Cycle Event, or its errors</li></ul>
+  </li>
+  <li class="holds" data-arrow="adds each row">
+    <p><b>PlantSnapshot</b>the counts of {Object.keys(machines).length} machines, and {quality.invalid_records} invalid rows</p>
+  </li>
+  <li class="reads" data-arrow="gives the counts">
+    <ul><li><b>Metrics</b>a function for each figure</li><li><b>Results Report</b>the figures, rounded for people</li></ul>
+  </li>
+</ol>

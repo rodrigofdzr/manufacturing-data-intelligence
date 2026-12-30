@@ -1,0 +1,12 @@
+---
+// A technology in the journey of a file or of a change, with its official logo.
+interface Props {
+  logo: string;
+}
+
+const files = import.meta.glob<string>("../logos/*.{svg,png}", { eager: true, query: "?url", import: "default" });
+const { logo } = Astro.props;
+const source = Object.entries(files).find(([path]) => path.startsWith(`../logos/${logo}.`))?.[1];
+if (!source) throw new Error(`There is no logo with the name ${logo}`);
+---
+<li><span class:list={["logo", logo]}><img src={source} alt=""></span><p><slot /></p></li>

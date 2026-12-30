@@ -22,8 +22,8 @@
 <text x="245" y="347" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Runs every check first</text>
 <rect x="65" y="465" width="360" height="110" rx="6" fill="#2a6fb8"/>
 <text x="245" y="507" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Web page</text>
-<text x="245" y="525" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: JavaScript, GitHub Pages]</text>
-<text x="245" y="547" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Static files and the sample results</text>
+<text x="245" y="525" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: static HTML, GitHub Pages]</text>
+<text x="245" y="547" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Static files, built from the code</text>
 <rect x="765" y="90" width="340" height="130" rx="6" fill="#2a6fb8"/>
 <text x="935" y="132.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">API</text>
 <text x="935" y="150.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Python, FastAPI]</text>

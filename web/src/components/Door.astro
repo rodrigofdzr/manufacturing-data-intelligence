@@ -1,0 +1,39 @@
+---
+// The door of the core: a row goes in as text, every field is parsed, and a Cycle Event
+// comes out. Before that (`open` is false), the places of the event are still empty.
+import data from "../data/page.json";
+import { dictTiles, eventTiles } from "../scripts/tiles";
+
+interface Props {
+  journey: (typeof data.journeys)[number];
+  open?: boolean;
+  /** The field to look at. The others step back. */
+  focus: string;
+}
+
+const { journey, open = false, focus } = Astro.props;
+// The rules of `parse_cycle_event`, in the words of its error messages.
+const rules: Record<string, string> = {
+  timestamp: "a date and time",
+  machine_id: "not empty",
+  product_id: "not empty",
+  cycle_time: "a number from 0",
+  production_status: "one of three words",
+  defect_count: "a whole number from 0",
+  temperature: "a number from 0 to 100",
+};
+const before = dictTiles(journey.cells);
+const after = eventTiles(journey.event!);
+---
+<div class:list={["door", { open }]}>
+  <p class="door-head"><span><b>dict</b> row {journey.row_number}, all text</span><b class="cap"><a href={data.snippets.parseRow.url}>Parse</a></b><span class="out"><b>CycleEvent</b> {open ? <><a href={data.snippets.frozenEvent.url}>frozen</a>, every value has its type</> : "not yet"}</span></p>
+  <ol>
+    {after.map((tile, index) => (
+      <li class:list={{ focus: tile.name === focus }} style={`--order: ${index}`}>
+        <p class="in"><span>{before[index].name}</span><b>{before[index].value}</b>{open && <i aria-hidden="true"><span>{before[index].name}</span><b>{before[index].value}</b></i>}</p>
+        <p class="check">{rules[tile.name]}</p>
+        <p class="out"><span>{tile.name}{open && <em>{tile.type}</em>}</span>{open && <b>{tile.value}</b>}</p>
+      </li>
+    ))}
+  </ol>
+</div>

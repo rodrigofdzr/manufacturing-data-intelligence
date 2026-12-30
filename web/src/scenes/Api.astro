@@ -1,0 +1,56 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import Scene from "../components/Scene.astro";
+import Term from "../components/Term.astro";
+import { PUBLIC_API } from "../scripts/api";
+import data from "../data/page.json";
+
+const { api_answers: answers, repository, snippets } = data;
+const rows = data.report.metrics.total_records;
+const callers = [
+  { name: "The command", what: "writes the figures to files" },
+  { name: "The API", what: "returns them over the web" },
+  { name: "This page", what: "shows them to you" },
+];
+---
+<Scene id="api" title="The API only has to ask" panel={[{ rows }, { rows }, { rows }]}>
+  <div data-on="1">
+    <p class="lead">Everything you have seen lives in one core. That made the API easy to add: it takes a request, calls a function of the core, and returns the answer.</p>
+    <div class="callers">
+      <ul>{callers.map((caller) => <li class:list={{ api: caller.name === "The API" }}><b>{caller.name}</b>{caller.what}</li>)}</ul>
+      <p class="core"><b>The core</b>reads, checks, counts, and works out every figure</p>
+    </div>
+    <CodeBlock snippet={snippets.readParts} light={["return parts_section"]} />
+    <p class="source">The core doesn't know the API exists, and <a href={`${repository}/blob/main/tests/test_core_imports.py`}>a test</a> makes sure of it.</p>
+  </div>
+  <div data-on="2">
+    <p class="lead">The rows are counted only once, when the file is uploaded. After that, every question starts from the saved counts.</p>
+    <p class="when">Once, at the upload</p>
+    <ol class="chain">
+      <li class="from"><b>{rows.toLocaleString("en")} rows</b>in a file</li>
+      <li class="call">read and count</li>
+      <li class="to"><b>PlantSnapshot</b>saved under its own ID</li>
+    </ol>
+    <p class="when">For each question</p>
+    <ol class="chain">
+      <li class="from"><b>PlantSnapshot</b>found by its ID</li>
+      <li class="call">only what was asked</li>
+      <li class="to"><b>One part</b>of the report</li>
+    </ol>
+    <Term name="Analysis" />
+  </div>
+  <div class="metrics" data-on="3" data-metrics>
+    <p class="lead">So you choose what to get. Each address calls one function of the core:</p>
+    <div class="choices"><div role="group" aria-label="Questions for the API">
+      {answers.map((answer) => <button type="button" data-choose={answer.address} data-panel={JSON.stringify({ rows, read: answer.reads })} aria-pressed="false">{answer.question}</button>)}
+    </div></div>
+    {answers.map((answer) => (
+      <article data-metric={answer.address} aria-label={answer.question}>
+        <p class="request"><b>GET</b> <a href={PUBLIC_API + answer.address}>{answer.address}</a></p>
+        <p class="calls">calls <code>{answer.function}</code></p>
+        <pre class="answer" tabindex="0"><code set:text={answer.text} /></pre>
+      </article>
+    ))}
+    <p class="source">Need everything? <code>/api/v1/analyses/sample</code> returns the whole report.</p>
+  </div>
+</Scene>

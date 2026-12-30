@@ -79,6 +79,14 @@ jobs:
         with:
           node-version: "24"
       - run: node --test tests/web/*.test.js
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      # The build runs the core on the sample, so it needs Python too.
+      - run: npm ci && npm run build
+        working-directory: web
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
 
   api-image:
     name: API image

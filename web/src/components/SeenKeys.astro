@@ -1,0 +1,22 @@
+---
+// The set of keys that the ingestion keeps, so that it can recognize a duplicate.
+interface Props {
+  title: string;
+  /** The key that matters now. Without it, the set is still empty. */
+  key_?: string[];
+  /** The keys around it. */
+  others?: string;
+  note?: string;
+  found?: boolean;
+}
+
+const { title, key_: key, others, note, found } = Astro.props;
+---
+<div class="seen">
+  <p>{title}</p>
+  {key ? (
+    <pre><code><span>seen_keys = {"{"}</span>{others && <span class="comment">    {others}</span>}<span class:list={["key", { found }]}>    <b>({key.join(", ")})</b>,{note && <i>  # {note}</i>}</span><span>{"}"}</span></code></pre>
+  ) : (
+    <pre><code><span>seen_keys = set()</span></code></pre>
+  )}
+</div>

@@ -1,0 +1,26 @@
+---
+// The reader and the loop take turns, and one row goes from one to the other (see `turns.ts`).
+// Without JavaScript, it shows the first `yield row`.
+import CodeBlock from "./CodeBlock.astro";
+import data from "../data/page.json";
+
+const { snippets } = data;
+const total = data.report.metrics.total_records;
+const TICKETS = 10;
+---
+<div class="turns" data-turns={total}>
+  <div class="actor asleep" data-actor="next">
+    <p><b>The reader</b><span data-says>sleeps at yield</span></p>
+    <CodeBlock snippet={snippets.readRow} only={["for cells in reader", "yield row"]} light={["yield row"]} />
+    <div class="slot" data-slot="next"></div>
+  </div>
+  <div class="actor" data-actor="yield">
+    <p><b>The loop</b><span data-says>counts row 1</span></p>
+    <CodeBlock snippet={snippets.rowLoop} light={["for row_number"]} />
+    <div class="slot" data-slot="yield"><p class="card" data-card>Row 1</p></div>
+  </div>
+  <div class="tape">
+    <p><b>The file</b><span><span data-left>{(total - 1).toLocaleString("en")}</span> rows still to read</span></p>
+    <ol aria-hidden="true">{Array.from({ length: TICKETS }, (_, index) => <li class:list={{ read: index === 0 }}>{index + 1}</li>)}</ol>
+  </div>
+</div>
