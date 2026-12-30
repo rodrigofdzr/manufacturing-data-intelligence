@@ -1,0 +1,17 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "uv run --project .. python ../scripts/export_page_data.py",
+    "dev": "npm run data && astro dev",
+    "build": "npm run data && astro build",
+    "preview": "npm run build && astro preview"
+  },
+  "devDependencies": {
+    "node": "^22.24.0"
+  },
+  "dependencies": {
+    "astro": "^7.5.4"
+  }
+}

@@ -1,0 +1,66 @@
+---
+import "../styles/stage.css";
+import icon from "../icon.svg?url";
+import Panel from "../components/Panel.astro";
+import Api from "../scenes/Api.astro";
+import Decisions from "../scenes/Decisions.astro";
+import End from "../scenes/End.astro";
+import Memory from "../scenes/Memory.astro";
+import Metrics from "../scenes/Metrics.astro";
+import Model from "../scenes/Model.astro";
+import Outcomes from "../scenes/Outcomes.astro";
+import Practices from "../scenes/Practices.astro";
+import Row from "../scenes/Row.astro";
+import Start from "../scenes/Start.astro";
+
+const scenes = {
+  start: "The file",
+  row: "First row",
+  outcomes: "Other rows",
+  memory: "Memory",
+  model: "Model",
+  metrics: "Metrics",
+  api: "API",
+  decisions: "Choices",
+  practices: "Behind it",
+  end: "Your turn",
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manufacturing Data Intelligence</title>
+  <meta name="description" content="The story of how a file of production records becomes figures that can be trusted.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href={icon} type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <h1 class="hidden-text">Manufacturing Data Intelligence</h1>
+    <Start />
+    <Row />
+    <Outcomes />
+    <Memory />
+    <Model />
+    <Metrics />
+    <Api />
+    <Decisions />
+    <Practices />
+    <End />
+  </main>
+  <Panel />
+  <nav class="track" aria-label="Scenes">
+    <button type="button" data-move="-1" aria-keyshortcuts="ArrowLeft PageUp">Back</button>
+    <ol>
+      {Object.entries(scenes).map(([id, name]) => <li><a href={`#${id}`} data-scene-link>{name}</a></li>)}
+    </ol>
+    <button type="button" data-move="1" aria-keyshortcuts="ArrowRight PageDown">Next</button>
+  </nav>
+  <p class="hidden-text" role="status" data-position></p>
+  <script>
+    import "../scripts/stage";
+  </script>
+</body>
+</html>

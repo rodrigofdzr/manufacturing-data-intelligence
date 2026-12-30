@@ -1,0 +1,11 @@
+---
+// The file as it arrives: plain text, line by line.
+import data from "../data/page.json";
+
+const { name, lines } = data.source_file;
+const records = data.report.metrics.total_records;
+---
+<figure class="source-file">
+  <figcaption><b>{name}</b>{records.toLocaleString("en")} rows</figcaption>
+  <pre>{lines.join("\n")}</pre>
+</figure>

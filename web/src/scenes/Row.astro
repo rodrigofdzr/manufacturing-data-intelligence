@@ -1,0 +1,57 @@
+---
+import Door from "../components/Door.astro";
+import EventFlow from "../components/EventFlow.astro";
+import ObjectTiles from "../components/ObjectTiles.astro";
+import Rule from "../components/Rule.astro";
+import Scene from "../components/Scene.astro";
+import Term from "../components/Term.astro";
+import SeenKeys from "../components/SeenKeys.astro";
+import data from "../data/page.json";
+import { stepsOf } from "../scripts/takes";
+import { eventTiles, KEY_FIELDS } from "../scripts/tiles";
+
+const { snippets } = data;
+const rows = data.report.metrics.total_records;
+const row = data.journeys[0];
+const key = `(${row.key!.join(", ")})`;
+const emptying = stepsOf(row);
+const cycleTime = row.cells["Cycle Time"];
+---
+<Scene
+  id="row"
+  title="Follow the first row"
+  panel={[
+    { rows: 0, from: rows },
+    { rows: 0 },
+    { rows: 0 },
+    { rows: 0 },
+    ...emptying,
+  ]}
+>
+  <div data-on="1">
+    <p class="lead">The snapshot is at zero again. Row 1 arrives as plain text: even its cycle time, {cycleTime}, is only text. Before it can count, it has to be parsed.</p>
+    <Door journey={row} focus="cycle_time" />
+  </div>
+  <div data-on="2">
+    <p class="lead">The text is parsed into a <code>CycleEvent</code>. Now {cycleTime} is a number, and the event can't be changed.</p>
+    <Door journey={row} focus="cycle_time" open />
+    <Term name="Cycle Event" />
+  </div>
+  <div data-on="3">
+    <p class="lead">Has row 1 been here before? A machine can't finish two cycles at once, so these two values are its key.</p>
+    <ObjectTiles kind="event" name="CycleEvent" note="row 1, frozen" tiles={eventTiles(row.event!)} case={{ is: "key", fields: KEY_FIELDS }} />
+    <p class="key-tag">key = <b>{key}</b></p>
+    <SeenKeys title="The keys seen so far: none" />
+    <Rule when="Same moment and same machine:" then="a duplicate" snippet={snippets.duplicateKey} />
+  </div>
+  <div data-on="4">
+    <p class="lead">The key isn't in the set, so row 1 is new. Its key is saved there, and will stay until the whole file is read. Row 1 may go in.</p>
+    <SeenKeys title="The keys seen so far: 1" key_={row.key!} />
+    <Rule when="A key that isn't in the set:" then="save it, and count the row" snippet={snippets.seenKeys} />
+  </div>
+  <div data-on={emptying.map((_, index) => index + 5).join(" ")}>
+    <p class="lead">Now the event empties into the snapshot. Each value is used once, and then nothing needs row 1 anymore.</p>
+    <EventFlow journey={row} />
+    <Term name="Good Part" />
+  </div>
+</Scene>

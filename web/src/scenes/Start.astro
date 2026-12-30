@@ -1,0 +1,95 @@
+---
+import Scene from "../components/Scene.astro";
+import ClassBox from "../components/ClassBox.astro";
+import Plant from "../components/Plant.astro";
+import SourceFile from "../components/SourceFile.astro";
+import Term from "../components/Term.astro";
+import data from "../data/page.json";
+
+const { frames, outcomes, report } = data;
+const records = report.metrics.total_records;
+const machines = Object.keys(report.machines).length;
+const products = Object.keys(report.products).length;
+const FIRST_ROWS = 40;
+// The rows are drawn as squares, so the size of one follows from the size of them all.
+const perLine = outcomes.width / Math.sqrt((outcomes.width * outcomes.height) / records);
+
+/** The first row after which something is true of the snapshot. */
+const firstRow = (isTrue: (machines: { products: object }[]) => boolean) =>
+  Object.keys(frames).map(Number).find((rows) => isTrue(Object.values(frames[String(rows) as keyof typeof frames].machines)));
+const allMachines = firstRow((found) => found.length === machines);
+const allProducts = firstRow((found) => new Set(found.flatMap((machine) => Object.keys(machine.products))).size === products);
+const [first] = data.journeys;
+const { machine_id: machine, product_id: product } = first.counts!;
+---
+<Scene
+  id="start"
+  title="A file arrives"
+  panel={[
+    { rows: 0, hidden: true },
+    { rows: 0, hidden: true },
+    { rows: 0, hidden: true },
+    { rows: 0 },
+    { rows: 1, from: 0, arrive: true, changed: [`${machine}/name`, `${machine}/${product}`, `${machine}/${product}/good_parts`, `${machine}/${product}/defective_parts`] },
+    { rows: FIRST_ROWS, from: 1, arrive: true },
+    { rows: records, from: FIRST_ROWS, stream: true },
+  ]}
+>
+  <div class="arrival" slot="opening" data-on="1">
+    <h2>Manufacturing Data Intelligence</h2>
+    <p class="author">Rodrigo Fernandez Rojas</p>
+    <div>
+      <p class="lead">Machines record every cycle they run, but the raw file can't be trusted: some values are missing, impossible or repeated.</p>
+      <p class="lead">This project reads the file and answers two questions:</p>
+      <ul class="lead">
+        <li>What was produced?</li>
+        <li>How far can the file be trusted?</li>
+      </ul>
+    </div>
+    <SourceFile />
+  </div>
+  <div data-on="2">
+    <p class="lead wide-lead">To count what a plant makes, start from the real thing: a plant owns machines, and a machine makes products. So the first step is a solid data model that copies it. Everything else builds on that.</p>
+    <Plant />
+  </div>
+  <div data-on="3">
+    <p class="lead wide-lead">The same plant as classes. In Domain-Driven Design, a unit like this is an <strong>aggregate</strong>, and the class at its door is the <strong>root</strong>: every row goes in through <code>PlantSnapshot</code>.</p>
+    <div class="classes">
+      <ClassBox name="CycleEvent" note="one cycle" />
+      <p class="counted">counted, not kept</p>
+      <ClassBox name="PlantSnapshot" note="the root" holds={["machines", "invalid_rows"]}>
+        <div class="held-classes">
+          <ClassBox name="Machine" note="one for each machine" holds={["outputs_by_product"]} many>
+            <ClassBox name="ProductOutput" note="one for each product" many />
+          </ClassBox>
+          <ClassBox name="InvalidRow" note="a row set aside" holds={["errors"]} many>
+            <ClassBox name="FieldError" note="a reason why" many />
+          </ClassBox>
+        </div>
+      </ClassBox>
+    </div>
+    <p class="source">Aggregates, explained by <a href="https://www.cosmicpython.com/book/chapter_07_aggregate.html">Harry Percival and Bob Gregory</a>, and by <a href="https://martinfowler.com/bliki/DDD_Aggregate.html">Martin Fowler</a></p>
+  </div>
+  <p class="lead" data-on="4">This is the <code>PlantSnapshot</code> before the first row. It is empty: no machines, no products, nothing counted.</p>
+  <p class="lead" data-on="5">Row 1 comes from <span class="name">{machine}</span>. The snapshot doesn't know that machine yet, so it adds a line for it, and a place for what it made: <span class="name">{product}</span>.</p>
+  <p class="lead" data-on="6">More rows flow in, and the snapshot grows. After row {allMachines} it knows all {machines} machines, and after row {allProducts} all {products} products. From then on, there is almost nothing to add, only to count.</p>
+  <p class="lead" data-on="7">Every record is read, checked and counted. In the end, {outcomes.counts.invalid} of them can't be trusted. To see how that is decided, let's empty the snapshot and add the rows again, slowly.</p>
+
+  <div data-on="4 5 6 7"><svg class="records" data-records={records} data-per-line={perLine} viewBox={`0 0 ${outcomes.width} ${outcomes.height}`} role="img" aria-label="Every record of the sample file as a small square, in the order it was read. The invalid ones are red.">
+    <path class="waiting" d={Object.values(outcomes.paths).join("")} />
+    <g class="arrived">
+      {Object.entries(outcomes.paths).map(([name, path]) => <path class={name} d={path} />)}
+    </g>
+  </svg></div>
+  <div data-on="4"><Term name="Plant Snapshot" /></div>
+  <ul class="legend" data-on="5 6">
+    <li class="good">A good part</li>
+    <li class="downtime" data-on="6">Downtime</li>
+  </ul>
+  <ul class="legend" data-on="7">
+    <li class="good">{outcomes.counts.good.toLocaleString("en")} good parts</li>
+    <li class="defective">{outcomes.counts.defective} defective parts</li>
+    <li class="downtime">{outcomes.counts.downtime} Downtime records</li>
+    <li class="invalid">{outcomes.counts.invalid} invalid rows</li>
+  </ul>
+</Scene>

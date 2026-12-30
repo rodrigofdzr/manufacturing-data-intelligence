@@ -1,0 +1,41 @@
+{
+  "name": "light",
+  "type": "light",
+  "colors": {
+    "editor.background": "#eff1f2",
+    "editor.foreground": "#1a1c1d"
+  },
+  "tokenColors": [
+    {
+      "name": "Words of the language",
+      "scope": [
+        "keyword",
+        "storage",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#00629a",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Text",
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#006c3a"
+      }
+    },
+    {
+      "name": "Comments",
+      "scope": [
+        "comment"
+      ],
+      "settings": {
+        "foreground": "#595e62",
+        "fontStyle": "italic"
+      }
+    }
+  ]
+}

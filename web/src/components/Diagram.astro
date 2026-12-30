@@ -1,0 +1,11 @@
+---
+import data from "../data/page.json";
+
+interface Props {
+  name: keyof typeof data.diagrams;
+  label: string;
+}
+
+const { name, label } = Astro.props;
+---
+<div class="diagram" role="group" aria-label={label} set:html={data.diagrams[name]} />

@@ -1,0 +1,18 @@
+---
+// One table of the results. `tryit.ts` fills in the same table again after an upload.
+import type { Table } from "../scripts/results";
+
+interface Props {
+  name: string;
+  table: Table;
+}
+
+const { name, table } = Astro.props;
+---
+<div class="result-table" data-table={name} tabindex="0" role="group" aria-label={`Figures of the ${name}`}>
+  <table class="shares">
+    <thead><tr>{table.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
+    <tbody>{table.rows.map(([first, ...cells]) => <tr><th scope="row">{first}</th>{cells.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+  </table>
+  <p data-more>{table.more}</p>
+</div>

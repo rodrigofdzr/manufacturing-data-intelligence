@@ -1,0 +1,21 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import Scene from "../components/Scene.astro";
+import data from "../data/page.json";
+
+const { snippets, report } = data;
+const rows = report.metrics.total_records;
+const machines = Object.keys(report.machines).length;
+---
+<Scene
+  id="model"
+  title="What is left"
+  panel={[{ rows, read: ["MC-001/name", "MC-001/PRD-001"] }]}
+>
+  <div data-on="1">
+    <p class="lead">Every row is gone now. What is left is one <code>PlantSnapshot</code>, with the counts of {machines} machines and the {report.data_quality.invalid_records} rows that were set aside. Row 1 is one of the {report.machines["MC-001"].products["PRD-001"].good_parts} good parts that <span class="name">MC-001</span> made of <span class="name">PRD-001</span>.</p>
+    <p class="lead">It is saved and found whole. Nobody can save one machine and forget the others, so the counts always belong together.</p>
+    <CodeBlock snippet={snippets.snapshotStore} />
+    <p class="source">There are two versions of this store, one for Azure SQL and one in memory.</p>
+  </div>
+</Scene>

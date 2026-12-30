@@ -1,0 +1,13 @@
+---
+// A word of the project's glossary, explained on the slide that needs it.
+import data from "../data/page.json";
+
+interface Props {
+  name: keyof typeof data.glossary;
+}
+
+const { name } = Astro.props;
+// The rest is in the glossary. The slides always call it parsing.
+const meaning = data.glossary[name].split(/(?<=\.) /)[0].replace("validated", "parsed");
+---
+<p class="term"><a href={`${data.repository}/blob/main/GLOSSARY.md`}>{name}</a> {meaning}</p>

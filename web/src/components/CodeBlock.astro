@@ -1,0 +1,42 @@
+---
+// Real code. It appears only where the code itself is the point.
+import { Code } from "astro:components";
+import codeTheme from "../styles/code-theme.json";
+
+interface Props {
+  snippet: { text: string; place: string; url: string };
+  /** Parts of the lines to light up. */
+  light?: string[];
+  /** Show only the lines with these parts, and "…" for what is left out. */
+  only?: string[];
+}
+
+const { snippet, light = [], only } = Astro.props;
+const all = snippet.text.split("\n");
+const find = (part: string) => {
+  const found = all.findIndex((line) => line.includes(part));
+  if (found < 0) throw new Error(`${snippet.place} has no line with "${part}"`);
+  return found;
+};
+
+const kept = only ? only.map(find) : all.map((_, number) => number);
+const shown: { text: string; number?: number }[] = [];
+kept.forEach((number, position) => {
+  const isAfterGap = position > 0 && number > kept[position - 1] + 1;
+  if (isAfterGap) shown.push({ text: `${all[number].match(/^ */)![0]}…` });
+  shown.push({ text: all[number], number });
+});
+const last = kept[kept.length - 1];
+if (last < all.length - 1) shown.push({ text: `${all[last].match(/^ */)![0]}…` });
+
+const lit = light.map(find);
+const markLines = {
+  line(node: { properties: Record<string, unknown> }, position: number) {
+    if (lit.includes(shown[position - 1].number ?? -1)) node.properties["data-lit"] = "";
+  },
+};
+---
+<figure class="code">
+  <Code code={shown.map((line) => line.text).join("\n")} lang="python" theme={codeTheme as never} wrap transformers={[markLines]} />
+  <figcaption><a href={snippet.url}>{snippet.place}</a></figcaption>
+</figure>

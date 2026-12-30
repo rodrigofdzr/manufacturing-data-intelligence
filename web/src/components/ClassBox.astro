@@ -1,0 +1,24 @@
+---
+// A class of the core as a box, with a tile for each field and its type. What it holds goes inside.
+import data from "../data/page.json";
+
+interface Props {
+  name: keyof typeof data.classes;
+  /** What it is, in a few words. */
+  note: string;
+  /** Drawn as a stack, because there is one for each machine, product or row. */
+  many?: boolean;
+  /** Fields that hold other classes. Those are drawn as boxes in the slot. */
+  holds?: string[];
+}
+
+const { name, note, many, holds = [] } = Astro.props;
+const fields = Object.entries(data.classes[name]);
+const missing = holds.filter((field) => !fields.some(([found]) => found === field));
+if (missing.length > 0) throw new Error(`${name} has no ${missing.join(", ")}`);
+---
+<div class:list={["class", name, { many }]}>
+  <p class="class-name"><b>{name}</b>{note}</p>
+  <ul>{fields.filter(([field]) => !holds.includes(field)).map(([field, type]) => <li data-name={field}>{field}<i>{type}</i></li>)}</ul>
+  <slot />
+</div>

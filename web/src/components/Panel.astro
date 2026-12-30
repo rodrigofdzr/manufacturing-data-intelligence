@@ -1,0 +1,61 @@
+---
+// The Plant Snapshot. It stays on screen, and `panel.ts` fills it in.
+// Without JavaScript it shows the counts of the whole file.
+import data from "../data/page.json";
+
+const records = data.report.metrics.total_records;
+const last = data.frames[String(records) as keyof typeof data.frames];
+const products = Object.keys(data.report.products);
+const machines = Object.entries(last.machines).sort().map(([id, counts]) => ({
+  id,
+  outputs: products.map((product) => ({ product, counts: counts.products[product as keyof typeof counts.products] })),
+  columns: {
+    total_defects: Object.values(counts.products).reduce((sum, output) => sum + output[2], 0),
+    total_records: counts.total_records,
+    cycle_time_sum: Math.round(Number(counts.cycle_time_sum)),
+    cycle_time_count: counts.cycle_time_count,
+  },
+}));
+const columns = Object.keys(machines[0].columns);
+---
+<aside class="panel" data-panel-root aria-label="The Plant Snapshot">
+  <header data-id="root">
+    <h2>PlantSnapshot</h2>
+    <p data-rows>after {records.toLocaleString("en")} rows</p>
+  </header>
+  <dl>
+    <div data-id="valid"><dt>valid_records</dt><dd data-count="valid">{last.valid.toLocaleString("en")}</dd></div>
+    <div data-id="invalid"><dt>invalid_rows</dt><dd data-count="invalid">{last.invalid}</dd></div>
+  </dl>
+  <div class="matrix" tabindex="0" role="group" aria-label="Counts of each Machine">
+    <p class="none">No machines yet</p>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2">Machine</th>
+          <th scope="colgroup" colspan={products.length}>ProductOutput <span class="counters"><b>good_parts</b> <i>defective_parts</i></span></th>
+          {columns.map((column) => <th scope="col" rowspan="2" class="wide">{column.replaceAll("_", " ")}</th>)}
+        </tr>
+        <tr>{products.map((product) => <th scope="col" data-column={product}>{product.slice(-3)}</th>)}</tr>
+      </thead>
+      <tbody>
+        {machines.map(({ id, outputs, columns }) => (
+          <tr>
+            <th scope="row" data-id={`${id}/name`}>{id}</th>
+            {outputs.map(({ product, counts }) => (
+              <td data-id={`${id}/${product}`}>
+                {["good_parts", "defective_parts"].map((counter, index) => (
+                  <span class={counter} data-id={`${id}/${product}/${counter}`} data-count={`${id}/${product}/${counter}`}>{counts[index]}</span>
+                ))}
+              </td>
+            ))}
+            {Object.entries(columns).map(([column, value]) => (
+              <td data-id={`${id}/${column}`} data-count={`${id}/${column}`}>{value.toLocaleString("en")}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <script type="application/json" id="frames" set:html={JSON.stringify(data.frames)} />
+</aside>

@@ -1,0 +1,46 @@
+---
+import Scene from "../components/Scene.astro";
+import Turns from "../components/Turns.astro";
+import data from "../data/page.json";
+
+const { memory, report } = data;
+const rows = report.metrics.total_records;
+const lastFollowed = data.journeys[data.journeys.length - 1]; // The scene before this one ends there.
+const { valid_records: valid, invalid_records: invalid } = report.data_quality;
+---
+<Scene
+  id="memory"
+  title="Let each row go"
+  panel={[
+    { rows: 0, from: lastFollowed.row_number, turn: { phase: "next", row: 1 } },
+    { rows: 0, turn: { phase: "yield", row: 1 } },
+    { rows: 1, changed: ["valid"], turn: { phase: "next", row: 2 } },
+    { rows, turn: { phase: "yield", row: rows, run: true } },
+    { rows, read: ["*/products", "invalid"] },
+  ]}
+>
+  <p class="lead" data-on="1">Back to zero once more, now to look at the memory. The loop needs a row, so it calls <code>next()</code>. That wakes the reader up, and it takes one from the file.</p>
+  <p class="lead" data-on="2">The reader gets to <code>yield row</code>. It hands the row over, and falls asleep right on that line.</p>
+  <p class="lead" data-on="3">Row 1 is counted, and nobody needs it anymore. The loop calls <code>next()</code>, and the reader wakes up on the same line to take row 2.</p>
+  <p class="lead" data-on="4">They take turns {rows.toLocaleString("en")} times, always with one row. The file is never in memory as a whole.</p>
+  <div data-on="1 2 3 4"><Turns /></div>
+  <p class="source" data-on="1 2 3">Nobody writes <code>next()</code> in the code. Python's <code>for</code> calls it before each turn.</p>
+  <p class="source" data-on="4">A JSON file is loaded whole, because the standard library can't stream JSON. Its records are still counted one at a time.</p>
+  <div data-on="5">
+    <p class="lead">The rows go, but three things stay. The keys take the most:</p>
+    <table class="answers stays">
+      <thead><tr><th scope="col">What stays</th><th scope="col">Memory</th><th scope="col">In this file</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Counts</th><td>O(machines × products)</td><td>{data.product_outputs}</td></tr>
+        <tr class="most"><th scope="row">Keys</th><td>O(valid records)</td><td>{valid.toLocaleString("en")}</td></tr>
+        <tr><th scope="row">Invalid rows</th><td>O(invalid rows)</td><td>{invalid}</td></tr>
+      </tbody>
+    </table>
+    <p class="text">Why keep every key? If files were always in time order, the last timestamp of each machine would be enough. This file is, but the next one may not be, and a late row would be miscounted.</p>
+    <dl class="compare">
+      <div><dt>One row at a time</dt><dd style={`--share: ${memory.one_at_a_time_mb / memory.all_loaded_mb}`}>{memory.one_at_a_time_mb} MB</dd></div>
+      <div><dt>All rows loaded first</dt><dd style="--share: 1">{memory.all_loaded_mb} MB</dd></div>
+    </dl>
+    <p class="source">Memory added by {memory.records.toLocaleString("en")} made-up records, a CSV file of {memory.file_mb} MB. Almost all of the {memory.one_at_a_time_mb} MB are the keys. <a href={`${data.repository}/blob/main/scripts/measure_memory.py`}>How it was measured</a></p>
+  </div>
+</Scene>

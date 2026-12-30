@@ -1,0 +1,20 @@
+---
+// What is saved of a row that is left out. Its Field Errors are inside it.
+import ObjectTiles from "./ObjectTiles.astro";
+import type data from "../data/page.json";
+import { errorTiles } from "../scripts/tiles";
+
+interface Props {
+  row: NonNullable<(typeof data.journeys)[number]["invalid_row"]>;
+}
+
+const { row } = Astro.props;
+---
+<div class="invalid-row" data-tag>
+  <p class="head"><b>InvalidRow</b><span>saved in PlantSnapshot</span></p>
+  <dl><div><dt>row_number</dt><dd>{row.row_number.toLocaleString("en")}</dd></div></dl>
+  <div class="errors">
+    <p>errors</p>
+    {row.errors.map((error) => <ObjectTiles kind="invalid" name="FieldError" tiles={errorTiles(error)} />)}
+  </div>
+</div>

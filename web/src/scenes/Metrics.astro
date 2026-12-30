@@ -1,0 +1,93 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import CoreFlow from "../components/CoreFlow.astro";
+import Scene from "../components/Scene.astro";
+import data from "../data/page.json";
+import { panelFor } from "../scripts/reads";
+import { eventTiles } from "../scripts/tiles";
+
+const { report, snippets } = data;
+const rows = report.metrics.total_records;
+const errorRate = data.metrics.find((metric) => metric.id === "error-rate")!;
+const dropped = ["timestamp", "temperature"];
+const tiles = eventTiles(data.journeys[0].event!);
+const values = [
+  {
+    title: "Counted",
+    kept: true,
+    tiles: tiles.filter((tile) => !dropped.includes(tile.name)),
+    answer: "So it can answer",
+    questions: ["Which machine makes the most good parts?", "Which product has the most defects?", "How long does a cycle take on MC-001?"],
+  },
+  {
+    title: "Checked, then dropped",
+    kept: false,
+    tiles: tiles.filter((tile) => dropped.includes(tile.name)),
+    answer: "So it can't answer",
+    questions: ["Is the night shift worse?", "Is Monday slower than Friday?", "Does heat cause defects?"],
+  },
+];
+const groups = [
+  { title: "Required", metrics: data.metrics.filter((metric) => metric.required) },
+  { title: "From the same counts", metrics: data.metrics.filter((metric) => !metric.required) },
+];
+---
+<Scene id="metrics" title="Now ask it questions" panel={[{ rows }, panelFor(rows, errorRate.reads), { rows }, { rows }]}>
+  <div data-on="1">
+    <p class="lead">The file isn't needed anymore. Every answer comes from the counts, so most new questions need only a new function.</p>
+    <CoreFlow />
+  </div>
+  <div data-on="2">
+    <p class="lead">Each question is a <strong>pure function</strong>. A snapshot goes in, a figure comes out, and nothing changes on the way. Ask twice, and the answer is the same.</p>
+    <ol class="chain">
+      <li class="from"><b>PlantSnapshot</b>{report.data_quality.invalid_records} invalid rows, {rows.toLocaleString("en")} records</li>
+      <li class="call"><code>error_rate_percentage</code></li>
+      <li class="to"><b>{errorRate.result}</b>the error rate</li>
+    </ol>
+    <CodeBlock snippet={snippets.errorRate} />
+    <p class="source">It needs no file, no database and no server, so a test is only a snapshot and the figure to expect.</p>
+  </div>
+  <div class="metrics" data-on="3" data-metrics>
+    <div class="choices">
+      {groups.map((group) => (
+        <div role="group" aria-label={group.title}>
+          <p>{group.title}</p>
+          {group.metrics.map((metric) => (
+            <button type="button" data-choose={metric.id} data-panel={JSON.stringify(panelFor(rows, metric.reads))} aria-pressed="false">{metric.name}</button>
+          ))}
+        </div>
+      ))}
+    </div>
+    {data.metrics.map((metric) => (
+      <article data-metric={metric.id} aria-label={metric.name}>
+        <p class="result">{metric.result}</p>
+        <p class="formula">{metric.formula}</p>
+        {metric.bars && (
+          <dl class="bars">{metric.bars.map((bar) => <div><dt>{bar.label}</dt><dd style={`--share: ${Number(bar.width) / 100}`}>{bar.text}</dd></div>)}</dl>
+        )}
+        {metric.table && (
+          <table class="shares">
+            <thead><tr><th scope="col">Machine</th>{metric.table.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
+            <tbody>{Object.entries(metric.table.rows).map(([name, cells]) => <tr><th scope="row">{name}</th>{cells.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+          </table>
+        )}
+        <p class="source">{metric.summary} <a href={metric.code[0].url}>{metric.code[0].place}</a></p>
+      </article>
+    ))}
+  </div>
+  <div data-on="4">
+    <p class="lead">It doesn't know everything. These are the values of row 1 again, and the snapshot has no count for two of them.</p>
+    <div class="limits">
+      {values.map((group) => (
+        <section class:list={["object", "event", { dropped: !group.kept }]}>
+          <h3>{group.title}</h3>
+          <dl>{group.tiles.map((tile) => <div><dt>{tile.name}</dt><dd>{tile.value}</dd></div>)}</dl>
+          <h4>{group.answer}</h4>
+          <ul>{group.questions.map((question) => <li>{question}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+    <p class="text">Dropping them keeps the snapshot small. The price is known: a trend needs a new snapshot format, and reading the files again.</p>
+    <p class="source"><a href={`${data.repository}/blob/main/docs/adr/0005-no-time-dimension.md`}>The decision is written down</a>, like the others that shaped the project.</p>
+  </div>
+</Scene>

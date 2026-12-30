@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Container diagram (C4 level 2)</title>
-<desc id="d">The analyst uses the web page or the command line. The web page and other programs send files to the API and read figures from it. The API saves, finds and deletes Analyses in Azure SQL Database. The command line writes result files, and the sample ones are published with the web page.</desc>
+<desc id="d">The analyst uses the web page or the command line. The web page and other programs send files to the API and read figures from it. The API saves, finds and deletes Analyses in Azure SQL Database. The command line writes result files.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6778"/></marker></defs>
 <rect width="1200" height="750" rx="10" fill="#ffffff" stroke="#d5dbe5"/>
 <circle cx="380" cy="44" r="20" fill="#08427b"/><rect x="250" y="58" width="260" height="96" rx="22" fill="#08427b" stroke="#ffffff" stroke-width="2"/>
@@ -22,9 +22,9 @@
 <text x="200" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">on your own computer</text>
 <rect x="430" y="265" width="280" height="130" rx="6" fill="#2a6fb8"/>
 <text x="570" y="307.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">Web page</text>
-<text x="570" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: JavaScript, GitHub Pages]</text>
-<text x="570" y="347.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Shows the sample</text>
-<text x="570" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">or an uploaded file</text>
+<text x="570" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: static HTML, GitHub Pages]</text>
+<text x="570" y="347.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">Explains the project, and</text>
+<text x="570" y="366.5" font-size="15" fill="#ffffff" font-weight="400" text-anchor="middle">shows the sample or a file</text>
 <rect x="860" y="265" width="280" height="130" rx="6" fill="#2a6fb8"/>
 <text x="1000" y="307.5" font-size="17.5" fill="#ffffff" font-weight="700" text-anchor="middle">API</text>
 <text x="1000" y="325.5" font-size="13.5" fill="#ffffff" font-weight="400" text-anchor="middle">[Container: Python, FastAPI, Azure]</text>
@@ -46,7 +46,6 @@
 <path d="M710 335H858" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
 <path d="M200 395V508" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
 <path d="M1000 395V503" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
-<path d="M340 572H570V397" fill="none" stroke="#5b6778" stroke-width="1.8" marker-end="url(#a)"/>
 <rect x="640" y="720" width="15" height="15" rx="3" fill="#08427b"/>
 <text x="662" y="732" font-size="14" fill="#4d5a6e" font-weight="400" text-anchor="start">Person</text>
 <rect x="731.8" y="720" width="15" height="15" rx="3" fill="#2a6fb8"/>
@@ -70,7 +69,5 @@
 <text x="1000" y="433" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">Saves, finds and</text>
 <text x="1000" y="451" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">deletes Analyses</text>
 <text x="1000" y="469" font-size="13.5" fill="#4d5a6e" font-weight="400" text-anchor="middle">[SQL]</text>
-<text x="455" y="543" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">The sample is</text>
-<text x="455" y="561" font-size="15" fill="#1b2433" font-weight="400" text-anchor="middle">published with the page</text>
 <text x="24" y="732" font-size="14.5" fill="#4d5a6e" font-weight="600" text-anchor="start">Container diagram (C4 level 2)</text>
 </svg>

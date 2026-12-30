@@ -1,0 +1,87 @@
+---
+import Scene from "../components/Scene.astro";
+import data from "../data/page.json";
+
+const { decisions, report, cycle_times: cycleTimes } = data;
+const rows = report.metrics.total_records;
+const [withoutDowntime, , onlyGood] = decisions;
+const suspect = data.journeys.find((row) => row.invalid_row?.errors[0].field === "Temperature")!;
+
+// The last choice is about trust, so it shows rows and not a metric.
+const { invalid_records: invalid } = report.data_quality;
+const choices = [
+  { title: "Downtime is not in the average", ...withoutDowntime },
+  { title: "Every cycle weighs the same", ...decisions[1] },
+  { title: "Only good parts are production", ...onlyGood },
+  { title: "One wrong value, and the whole row is out", ours: String(invalid), metric: "rows left out", other: rows.toLocaleString("en"), otherLabel: "in the file" },
+];
+
+const longest = cycleTimes[cycleTimes.length - 1].to;
+const most = Math.max(...cycleTimes.map((bar) => bar.records));
+const across = (time: number | string) => `${(Number(time) / longest) * 100}%`;
+
+const machines = Object.entries(data.frames[String(rows) as keyof typeof data.frames].machines)
+  .sort()
+  .map(([name, counts]) => ({ name, cycles: counts.cycle_time_count, average: Number(counts.cycle_time_sum) / counts.cycle_time_count }));
+const slowest = Math.max(...machines.map((machine) => machine.average));
+
+const { good_parts: good, defective_parts: defective } = report.parts;
+---
+<Scene id="decisions" title="Four choices that change the numbers" panel={[{ rows, hidden: true }]}>
+  <div class="fill" data-on="1">
+    <p class="text">The file doesn't say how to count. In gray, the other way to do it.</p>
+    <p class="source"><a href={`${data.repository}/wiki/Domain-Model#choices-that-change-a-metric`}>The reasons, in the wiki</a></p>
+    <div class="four">
+  {choices.map((choice, index) => (
+    <article>
+      <h3>{choice.title}</h3>
+      <dl class="readings">
+        <div><dt>{choice.metric}</dt><dd>{choice.ours}</dd></div>
+        <div><dt>{"otherLabel" in choice ? choice.otherLabel : "the other way"}</dt><dd>{choice.other}</dd></div>
+      </dl>
+
+      {index === 0 && (
+        <figure class="picture spread">
+          <div class="plot">
+            {cycleTimes.map((bar) => (
+              <i class:list={{ downtime: bar.from === 0 }} title={`${bar.from} to ${bar.to}: ${bar.records} records`} style={`left: ${across(bar.from)}; width: ${across(bar.to - bar.from)}; height: ${(bar.records / most) * 100}%`} />
+            ))}
+            <b class="mark other" style={`left: ${across(withoutDowntime.other)}`}>{withoutDowntime.other}</b>
+            <b class="mark ours" style={`left: ${across(withoutDowntime.ours)}; --from: ${across(withoutDowntime.other)}`}>{withoutDowntime.ours}</b>
+          </div>
+          <figcaption><span>0, Downtime</span><span>Cycle time</span><span>{longest}</span></figcaption>
+        </figure>
+      )}
+
+      {index === 1 && (
+        <figure class="picture">
+          <ul class="columns">
+            {machines.map((machine) => (
+              <li><b>{machine.average.toFixed(1)}</b><i style={`height: ${(machine.average / slowest) * 4}rem`} /><span>{machine.name}</span><span>{machine.cycles}</span></li>
+            ))}
+          </ul>
+          <figcaption>Average, and number of cycles</figcaption>
+        </figure>
+      )}
+
+      {index === 2 && (
+        <figure class="picture stack">
+          <p class="whole">{onlyGood.other} parts made</p>
+          <div class="parts"><i class="good" style={`flex-grow: ${good}`} /><i class="defective" style={`flex-grow: ${defective}`} /></div>
+          <ul class="legend"><li class="good">{onlyGood.ours} good</li><li class="defective">{defective} defective</li></ul>
+        </figure>
+      )}
+
+      {index === 3 && (
+        <figure class="picture">
+          <p class="doubt">If one value is wrong, can we trust the rest?</p>
+          <ul class="suspect">
+            {Object.entries(suspect.cells).map(([name, value]) => <li class:list={{ wrong: name === "Temperature" }}><span>{name}</span><b>{name === "Temperature" ? value : "?"}</b></li>)}
+          </ul>
+        </figure>
+      )}
+    </article>
+  ))}
+    </div>
+  </div>
+</Scene>

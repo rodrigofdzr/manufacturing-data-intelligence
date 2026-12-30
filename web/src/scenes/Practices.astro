@@ -1,0 +1,98 @@
+---
+import Diagram from "../components/Diagram.astro";
+import Scene from "../components/Scene.astro";
+import Technology from "../components/Technology.astro";
+import data from "../data/page.json";
+
+const { repository } = data;
+const rows = data.report.metrics.total_records;
+
+const ISSUES = 19;
+// From the spec, issue 1, where every story starts with one of these people.
+const personas = [
+  { who: "Production analyst", stories: 13 },
+  { who: "Quality engineer", stories: 10 },
+  { who: "Visitor", stories: 10 },
+  { who: "Integrator", stories: 9 },
+  { who: "Maintainer", stories: 4 },
+  { who: "Others", stories: 3 },
+];
+const reviewed = [
+  ["Key of each row", "worked out twice", "once"],
+  ["Data by product", "grouped five times", "once"],
+  ["Errors", "built for every value", "only if wrong"],
+  ["Shares", "four functions, a class", "one function"],
+];
+---
+<Scene id="practices" title="Behind the scenes" panel={[{ rows }, { rows }, { rows, hidden: true }, { rows, hidden: true }]}>
+  <div data-on="1">
+    <h3>The technologies that carry a file</h3>
+    <p class="lead">Now the file is yours. You upload it, and this is who it meets on the way:</p>
+    <ol class="stops">
+      <Technology logo="fastapi"><strong>FastAPI</strong> receives it, and answers with the report.</Technology>
+      <Technology logo="python"><strong>Python 3.13</strong> reads, checks and counts it, with nothing but its standard library.</Technology>
+      <Technology logo="azure-sql"><strong>Azure SQL Database</strong> keeps the snapshot, whole, in one row.</Technology>
+      <Technology logo="docker"><strong>Docker</strong> packs all that code into one image.</Technology>
+      <Technology logo="azure-container-apps"><strong>Azure Container Apps</strong> runs the image, with up to three copies.</Technology>
+    </ol>
+  </div>
+  <div data-on="2">
+    <h3>The technologies that protect a change</h3>
+    <p class="lead">The code has a journey too. Before a change gets anywhere, it meets these:</p>
+    <ol class="stops">
+      <Technology logo="uv"><strong>uv</strong> installs the same versions everywhere.</Technology>
+      <Technology logo="ruff"><strong>Ruff</strong> checks its style.</Technology>
+      <Technology logo="mypy"><strong>mypy</strong> checks its types.</Technology>
+      <Technology logo="pytest"><strong>pytest</strong> checks what it does.</Technology>
+      <Technology logo="github-actions"><strong>GitHub Actions</strong> runs every check, and publishes only if they all pass.</Technology>
+      <Technology logo="bicep"><strong>Bicep</strong> describes the Azure resources as code, so they can be created again.</Technology>
+    </ol>
+    <p class="source">The smaller ones are in <a href={`${repository}#3-technologies-used`}>the README</a>.</p>
+  </div>
+  <div class="fill" data-on="3">
+    <h3>Agentic coding</h3>
+    <p class="text">First the questions, then the code. Claude Code looks for gaps in my design, and my answers become the spec.</p>
+    <div class="agents">
+      <ol>
+        <li>
+          <h4>Spec</h4>
+          <p><a href={`${repository}/issues/1`}>{personas.reduce((sum, { stories }) => sum + stories, 0)} user stories</a></p>
+          <ul class="personas">{personas.map(({ who, stories }) => <li>{who}<b>{stories}</b></li>)}</ul>
+        </li>
+        <li>
+          <h4>Issues</h4>
+          <p><a href={`${repository}/issues?q=is%3Aissue%20state%3Aclosed`}>{ISSUES} pieces of work</a></p>
+          <ul class="issues" aria-hidden="true">{Array.from({ length: ISSUES }, () => <li />)}</ul>
+        </li>
+        <li>
+          <h4>Subagents</h4>
+          <p>One issue at a time</p>
+          <ul class="writes"><li>Tests</li><li>Code</li><li>Documentation</li></ul>
+        </li>
+        <li>
+          <h4>Automatic review</h4>
+          <p>Against the issue</p>
+          <ul class="writes checked"><li>Criteria checked</li><li>Then merged</li></ul>
+        </li>
+      </ol>
+      <section class="mine">
+        <div>
+          <h4>My review</h4>
+          <p>I made most of the architecture decisions. I read, debug and approve each change.</p>
+        </div>
+        <table>
+          <thead><tr><td></td><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+          <tbody>
+            {reviewed.map(([what, before, after]) => <tr><th scope="row">{what}</th><td>{before}</td><td>{after}</td></tr>)}
+            <tr class="calls-now"><th scope="row">Calls for one report</th><td>1,471</td><td>175</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+  <div class="fill" data-on="4">
+    <h3>CI/CD that publishes nothing unless every check passes</h3>
+    <p class="text">Style, types, Python tests, tests on a real SQL Server, page tests and a trial run of the API's container come first. Then the API is updated, and after it the page and the wiki.</p>
+    <Diagram name="deployment" label="How a change on main reaches Azure and GitHub Pages" />
+  </div>
+</Scene>
